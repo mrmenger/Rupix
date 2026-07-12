@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RuPix - Ретро Социальная Сеть</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- Firebase CDN -->
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-analytics-compat.js"></script>
+</head>
+<body class="theme-dark">
+
+<!-- KEEP ALIVE -->
+<div id="keepAliveStatus" style="display:none"></div>
+
+<!-- ЗАГРУЗОЧНЫЙ ЭКРАН -->
+<div id="loadingScreen" class="loading-screen">
+  <div class="loading-content">
+    <div class="pixel-logo-big">
+      <span class="logo-ru">Ru</span><span class="logo-pix">Pix</span>
+    </div>
+    <div class="loading-bar-container">
+      <div class="loading-bar" id="loadingBar"></div>
+    </div>
+    <p class="loading-text blink">▶ ЗАГРУЗКА СИСТЕМЫ...</p>
+    <p class="version-text">v1.0 RETRO EDITION</p>
+  </div>
+</div>
+
+<!-- AUTH ЭКРАН -->
+<div id="authScreen" class="auth-screen hidden">
+  <div class="auth-bg">
+    <div class="scanline"></div>
+    <div class="pixel-particles" id="pixelParticles"></div>
+  </div>
+  <div class="auth-container">
+    <div class="auth-logo">
+      <div class="pixel-logo-big">
+        <span class="logo-ru">Ru</span><span class="logo-pix">Pix</span>
+      </div>
+      <p class="auth-tagline blink">// РЕТРО СОЦИАЛЬНАЯ СЕТЬ //</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="loginTab" onclick="switchAuthTab('login')">► ВОЙТИ</button>
+      <button class="auth-tab" id="registerTab" onclick="switchAuthTab('register')">► РЕГИСТРАЦИЯ</button>
+    </div>
+
+    <!-- ВХОД -->
+    <div id="loginForm" class="auth-form">
+      <div class="input-group">
+        <label class="pixel-label">📧 EMAIL</label>
+        <input type="email" id="loginEmail" class="pixel-input" placeholder="user@rupix.ru">
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">🔒 ПАРОЛЬ</label>
+        <input type="password" id="loginPassword" class="pixel-input" placeholder="••••••••"
+               onkeydown="if(event.key==='Enter')loginUser()">
+      </div>
+      <button class="pixel-btn primary-btn full-width" onclick="loginUser()">
+        ▶ ВОЙТИ В СИСТЕМУ
+      </button>
+      <div id="loginError" class="error-msg hidden"></div>
+    </div>
+
+    <!-- РЕГИСТРАЦИЯ -->
+    <div id="registerForm" class="auth-form hidden">
+      <div class="input-group">
+        <label class="pixel-label">👤 ИМЯ</label>
+        <input type="text" id="regName" class="pixel-input" placeholder="Иван Иванов">
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">🎮 USERNAME</label>
+        <input type="text" id="regUsername" class="pixel-input" placeholder="ivan_cool" oninput="validateUsername(this)">
+        <span class="input-hint">только латиница, цифры и _</span>
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">📧 EMAIL</label>
+        <input type="email" id="regEmail" class="pixel-input" placeholder="user@rupix.ru">
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">🔒 ПАРОЛЬ</label>
+        <input type="password" id="regPassword" class="pixel-input" placeholder="минимум 6 символов">
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">🎭 ЭМОДЗИ-КЛАН (выберите)</label>
+        <div class="emoji-clan-grid" id="emojiClanGrid"></div>
+      </div>
+      <button class="pixel-btn primary-btn full-width" onclick="registerUser()">
+        ✨ СОЗДАТЬ АККАУНТ
+      </button>
+      <div id="registerError" class="error-msg hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ГЛАВНОЕ ПРИЛОЖЕНИЕ -->
+<div id="appScreen" class="app-screen hidden">
+
+  <!-- АНИМИРОВАННЫЙ ФОН -->
+  <div class="animated-bg" id="animatedBg"></div>
+
+  <!-- БОКОВАЯ ПАНЕЛЬ -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-ru">Ru</span><span class="logo-pix">Pix</span>
+    </div>
+    <div class="nav-links">
+      <a href="#" class="nav-link active" onclick="showPage('feed');return false;" id="nav-feed">
+        <i class="fas fa-home"></i><span>Лента</span>
+      </a>
+      <a href="#" class="nav-link" onclick="showPage('search');return false;" id="nav-search">
+        <i class="fas fa-search"></i><span>Поиск</span>
+      </a>
+      <a href="#" class="nav-link" onclick="showCreatePost();return false;" id="nav-create">
+        <i class="fas fa-plus-square"></i><span>Создать</span>
+      </a>
+      <a href="#" class="nav-link" onclick="showPage('chats');return false;" id="nav-chats">
+        <i class="fas fa-comments"></i><span>Чаты</span>
+        <span class="nav-badge hidden" id="chatBadge">0</span>
+      </a>
+      <a href="#" class="nav-link" onclick="showMyProfile();return false;" id="nav-profile">
+        <i class="fas fa-user"></i><span>Профиль</span>
+      </a>
+      <a href="#" class="nav-link" onclick="showPage('settings');return false;" id="nav-settings">
+        <i class="fas fa-cog"></i><span>Настройки</span>
+      </a>
+      <a href="#" class="nav-link admin-link hidden" onclick="showPage('admin');return false;" id="nav-admin">
+        <i class="fas fa-shield-alt"></i><span>Админка</span>
+      </a>
+    </div>
+    <div class="sidebar-user" onclick="showMyProfile()">
+      <img id="sidebarAvatar" src="" alt="avatar" class="sidebar-avatar">
+      <div class="sidebar-user-info">
+        <span id="sidebarName" class="sidebar-name">Загрузка...</span>
+        <span id="sidebarUsername" class="sidebar-username">@...</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- МОБИЛЬНАЯ НАВИГАЦИЯ -->
+  <nav class="mobile-nav">
+    <a href="#" onclick="showPage('feed');return false;" class="mobile-nav-btn" id="mnav-feed"><i class="fas fa-home"></i></a>
+    <a href="#" onclick="showPage('search');return false;" class="mobile-nav-btn" id="mnav-search"><i class="fas fa-search"></i></a>
+    <a href="#" onclick="showCreatePost();return false;" class="mobile-nav-btn"><i class="fas fa-plus-square"></i></a>
+    <a href="#" onclick="showPage('chats');return false;" class="mobile-nav-btn" id="mnav-chats"><i class="fas fa-comments"></i></a>
+    <a href="#" onclick="showMyProfile();return false;" class="mobile-nav-btn" id="mnav-profile"><i class="fas fa-user"></i></a>
+  </nav>
+
+  <!-- КОНТЕНТ -->
+  <main class="main-content">
+
+    <!-- ЛЕНТА -->
+    <div id="feedPage" class="page active">
+      <div class="page-header">
+        <h2 class="pixel-title">📺 ЛЕНТА</h2>
+        <button class="pixel-btn small-btn" onclick="loadFeed()">🔄 Обновить</button>
+      </div>
+      <div id="feedContainer" class="feed-container">
+        <div class="loading-posts">⏳ Загрузка постов...</div>
+      </div>
+    </div>
+
+    <!-- ПОИСК -->
+    <div id="searchPage" class="page hidden">
+      <div class="page-header">
+        <h2 class="pixel-title">🔍 ПОИСК</h2>
+      </div>
+      <div class="search-bar-container">
+        <input type="text" id="searchInput" class="pixel-input search-input"
+               placeholder="Поиск людей, постов, #хештегов..."
+               onkeydown="if(event.key==='Enter')performSearch()">
+        <button class="pixel-btn primary-btn" onclick="performSearch()">🔍 НАЙТИ</button>
+      </div>
+      <div class="search-tabs">
+        <button class="search-tab active" id="stab-users" onclick="switchSearchTab('users',this)">👤 Люди</button>
+        <button class="search-tab" id="stab-posts" onclick="switchSearchTab('posts',this)">📝 Посты</button>
+        <button class="search-tab" id="stab-hashtags" onclick="switchSearchTab('hashtags',this)">🏷️ Хештеги</button>
+      </div>
+      <div id="searchResults" class="search-results">
+        <div class="search-placeholder">🔍 Начните вводить запрос</div>
+      </div>
+    </div>
+
+    <!-- ЧАТЫ -->
+    <div id="chatsPage" class="page hidden">
+      <div class="chats-layout">
+        <div class="chats-list-panel">
+          <div class="chats-header">
+            <h2 class="pixel-title" style="margin:0">💬 ЧАТЫ</h2>
+            <button class="pixel-btn small-btn" onclick="showNewChatModal()">➕ Новый</button>
+          </div>
+          <div id="chatsList" class="chats-list">
+            <div class="empty-chats">
+              <p>💬 Чатов пока нет</p>
+              <p class="small-text">Найдите людей и напишите им!</p>
+            </div>
+          </div>
+        </div>
+        <div class="chat-window" id="chatWindow">
+          <div class="chat-empty-state">
+            <div class="pixel-logo-big" style="font-size:1.5rem">
+              <span class="logo-ru">Ru</span><span class="logo-pix">Pix</span>
+            </div>
+            <p style="color:var(--text-muted);margin-top:1rem">Выберите чат или начните новый</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ПРОФИЛЬ -->
+    <div id="profilePage" class="page hidden">
+      <div id="profileContent"></div>
+    </div>
+
+    <!-- НАСТРОЙКИ -->
+    <div id="settingsPage" class="page hidden">
+      <div class="settings-layout">
+        <div class="settings-sidebar">
+          <h2 class="pixel-title">⚙️ Настройки</h2>
+          <div class="settings-nav">
+            <button class="settings-nav-btn active" onclick="showSettingsTab('account',this)">
+              <i class="fas fa-user"></i> Аккаунт
+            </button>
+            <button class="settings-nav-btn" onclick="showSettingsTab('appearance',this)">
+              <i class="fas fa-palette"></i> Оформление
+            </button>
+            <button class="settings-nav-btn" onclick="showSettingsTab('security',this)">
+              <i class="fas fa-shield-alt"></i> Безопасность
+            </button>
+            <button class="settings-nav-btn" onclick="showSettingsTab('privacy',this)">
+              <i class="fas fa-user-shield"></i> Приватность
+            </button>
+            <button class="settings-nav-btn" onclick="showSettingsTab('notifications',this)">
+              <i class="fas fa-bell"></i> Уведомления
+            </button>
+          </div>
+        </div>
+        <div class="settings-content" id="settingsContent"></div>
+      </div>
+    </div>
+
+    <!-- АДМИНКА -->
+    <div id="adminPage" class="page hidden">
+      <div class="page-header">
+        <h2 class="pixel-title">🛡️ ПАНЕЛЬ АДМИНИСТРАТОРА</h2>
+        <div class="admin-badge blink">⚡ ADMIN MODE</div>
+      </div>
+      <div class="admin-tabs">
+        <button class="admin-tab active" onclick="showAdminTab('dashboard',this)">📊 Дашборд</button>
+        <button class="admin-tab" onclick="showAdminTab('users',this)">👥 Пользователи</button>
+        <button class="admin-tab" onclick="showAdminTab('posts',this)">📝 Посты</button>
+        <button class="admin-tab" onclick="showAdminTab('reports',this)">🚨 Жалобы</button>
+        <button class="admin-tab" onclick="showAdminTab('broadcast',this)">📢 Рассылка</button>
+        <button class="admin-tab" onclick="showAdminTab('siteSettings',this)">⚙️ Сайт</button>
+      </div>
+      <div id="adminContent" class="admin-content"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ============ МОДАЛЬНЫЕ ОКНА ============ -->
+
+<!-- СОЗДАНИЕ ПОСТА -->
+<div id="createPostModal" class="modal hidden">
+  <div class="modal-overlay" onclick="closeModal('createPostModal')"></div>
+  <div class="modal-content create-post-modal">
+    <div class="modal-header">
+      <h3 class="pixel-title" style="margin:0">✨ НОВЫЙ ПОСТ</h3>
+      <button class="close-btn" onclick="closeModal('createPostModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="post-author-preview">
+        <img id="createPostAvatar" src="" alt="avatar" class="mini-avatar">
+        <span id="createPostName" style="font-weight:bold"></span>
+      </div>
+
+      <div class="image-upload-zone" id="imageUploadZone" onclick="document.getElementById('postImageInput').click()">
+        <div id="imageUploadPlaceholder">
+          <i class="fas fa-image" style="font-size:2rem;margin-bottom:0.5rem"></i>
+          <p>Нажмите для добавления фото</p>
+          <p class="small-text">(необязательно)</p>
+        </div>
+        <img id="imagePreview" class="hidden" alt="preview" style="max-height:250px;max-width:100%;object-fit:contain">
+        <input type="file" id="postImageInput" accept="image/*" style="display:none" onchange="previewPostImage(event)">
+      </div>
+      <button class="small-clear-btn hidden" id="clearImageBtn" onclick="clearPostImage()">✕ Убрать фото</button>
+
+      <textarea id="postText" class="pixel-textarea" placeholder="Что происходит? Используй #хештеги..." rows="4" oninput="updatePostPreview()"></textarea>
+
+      <div class="emoji-panel">
+        <div class="emoji-categories" id="emojiCategories">
+          <button class="emoji-cat-btn active" onclick="showEmojiCategory('smileys',this)">😀</button>
+          <button class="emoji-cat-btn" onclick="showEmojiCategory('people',this)">👋</button>
+          <button class="emoji-cat-btn" onclick="showEmojiCategory('nature',this)">🌿</button>
+          <button class="emoji-cat-btn" onclick="showEmojiCategory('food',this)">🍕</button>
+          <button class="emoji-cat-btn" onclick="showEmojiCategory('activities',this)">⚽</button>
+          <button class="emoji-cat-btn" onclick="showEmojiCategory('travel',this)">✈️</button>
+          <button class="emoji-cat-btn" onclick="showEmojiCategory('objects',this)">💡</button>
+          <button class="emoji-cat-btn" onclick="showEmojiCategory('symbols',this)">❤️</button>
+          <button class="emoji-cat-btn" onclick="showEmojiCategory('flags',this)">🏳️</button>
+        </div>
+        <div class="emoji-grid" id="emojiGrid"></div>
+      </div>
+
+      <div class="post-hashtag-preview" id="postHashtagPreview"></div>
+
+      <div class="post-actions-row">
+        <select class="pixel-select" id="postPrivacy">
+          <option value="public">🌍 Всем</option>
+          <option value="followers">👥 Подписчикам</option>
+          <option value="private">🔒 Только мне</option>
+        </select>
+        <button class="pixel-btn primary-btn" onclick="createPost()">
+          <i class="fas fa-paper-plane"></i> ОПУБЛИКОВАТЬ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- КОММЕНТАРИИ -->
+<div id="commentsModal" class="modal hidden">
+  <div class="modal-overlay" onclick="closeModal('commentsModal')"></div>
+  <div class="modal-content comments-modal">
+    <div class="modal-header">
+      <h3 class="pixel-title" style="margin:0">💬 КОММЕНТАРИИ</h3>
+      <button class="close-btn" onclick="closeModal('commentsModal')">✕</button>
+    </div>
+    <div id="commentsList" class="comments-list"></div>
+    <div class="comment-input-area">
+      <img id="commentAvatar" src="" alt="avatar" class="mini-avatar">
+      <input type="text" id="commentInput" class="pixel-input" placeholder="Напишите комментарий..."
+             onkeydown="if(event.key==='Enter')submitComment()">
+      <button class="emoji-toggle-btn" onclick="toggleCommentEmoji()">😊</button>
+      <button class="pixel-btn small-btn primary-btn" onclick="submitComment()">➤</button>
+    </div>
+    <div class="comment-emoji-panel hidden" id="commentEmojiPanel"></div>
+  </div>
+</div>
+
+<!-- РЕДАКТИРОВАНИЕ ПРОФИЛЯ -->
+<div id="editProfileModal" class="modal hidden">
+  <div class="modal-overlay" onclick="closeModal('editProfileModal')"></div>
+  <div class="modal-content edit-profile-modal">
+    <div class="modal-header">
+      <h3 class="pixel-title" style="margin:0">✏️ РЕДАКТИРОВАТЬ ПРОФИЛЬ</h3>
+      <button class="close-btn" onclick="closeModal('editProfileModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="avatar-upload-section">
+        <div class="avatar-upload-container" onclick="document.getElementById('avatarInput').click()">
+          <img id="editAvatarPreview" src="" alt="avatar" class="profile-avatar-large">
+          <div class="avatar-overlay">
+            <i class="fas fa-camera" style="font-size:1.5rem"></i>
+            <span>Изменить фото</span>
+          </div>
+        </div>
+        <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="previewAvatar(event)">
+        <p class="input-hint" style="margin-top:0.5rem;text-align:center">Макс. 2MB</p>
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">👤 ИМЯ</label>
+        <input type="text" id="editName" class="pixel-input" placeholder="Ваше имя">
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">🎮 USERNAME</label>
+        <input type="text" id="editUsername" class="pixel-input" placeholder="username" oninput="validateUsername(this)">
+        <span class="input-hint">только латиница, цифры и _</span>
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">📝 О СЕБЕ</label>
+        <textarea id="editBio" class="pixel-textarea" placeholder="Расскажи о себе..." rows="3"></textarea>
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">🌐 САЙТ</label>
+        <input type="url" id="editWebsite" class="pixel-input" placeholder="https://yoursite.ru">
+      </div>
+      <div class="input-group">
+        <label class="pixel-label">📍 ГОРОД</label>
+        <input type="text" id="editCity" class="pixel-input" placeholder="Москва">
+      </div>
+      <button class="pixel-btn primary-btn full-width" onclick="saveProfile()">
+        💾 СОХРАНИТЬ ПРОФИЛЬ
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- НОВЫЙ ЧАТ -->
+<div id="newChatModal" class="modal hidden">
+  <div class="modal-overlay" onclick="closeModal('newChatModal')"></div>
+  <div class="modal-content small-modal">
+    <div class="modal-header">
+      <h3 class="pixel-title" style="margin:0">💬 НОВЫЙ ЧАТ</h3>
+      <button class="close-btn" onclick="closeModal('newChatModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="input-group">
+        <label class="pixel-label">🔍 ПОИСК ПОЛЬЗОВАТЕЛЯ</label>
+        <input type="text" id="newChatSearch" class="pixel-input"
+               placeholder="Введите имя или @username..." oninput="searchUsersForChat()">
+      </div>
+      <div id="newChatResults" class="chat-user-results"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ПРОСМОТР ПОСТА -->
+<div id="postViewModal" class="modal hidden">
+  <div class="modal-overlay" onclick="closeModal('postViewModal')"></div>
+  <div class="modal-content post-view-modal">
+    <button class="close-btn" style="position:absolute;top:1rem;right:1rem;z-index:20" onclick="closeModal('postViewModal')">✕</button>
+    <div id="postViewContent"></div>
+  </div>
+</div>
+
+<!-- ТОСТЫ -->
+<div id="toastContainer" class="toast-container"></div>
+
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
