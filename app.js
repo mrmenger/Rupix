@@ -1,27 +1,25 @@
 /* ==========================================
-   RUPIX - ПОЛНАЯ ЛОГИКА ПРИЛОЖЕНИЯ
+   RUPIX - ПОЛНАЯ ЛОГИКА v2.0
    ========================================== */
-
 'use strict';
 
-// ==========================================
-// ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
-// ==========================================
-let currentUser       = null;
-let currentUserData   = null;
-let selectedClan      = '😎';
-let currentChatId     = null;
-let currentChatOtherId= null;
+let currentUser           = null;
+let currentUserData       = null;
+let selectedClan          = '😎';
+let currentChatId         = null;
+let currentChatOtherId    = null;
 let currentPostIdComments = null;
-let currentSearchTab  = 'users';
-let currentSettingsTab= 'account';
-let currentAdminTab   = 'dashboard';
-let postImageBase64   = null;
-let avatarBase64      = null;
+let currentSearchTab      = 'users';
+let currentSettingsTab    = 'account';
+let currentAdminTab       = 'dashboard';
+let postImageBase64       = null;
+let avatarBase64          = null;
+let feedInterval          = null;
+let chatInterval          = null;
+let notifInterval         = null;
+let lastFeedPostIds       = new Set();
+let unreadNotifs          = 0;
 
-// ==========================================
-// БОЛЬШОЙ СПИСОК ЭМОДЗИ
-// ==========================================
 const EMOJI_CLANS = [
   '😎','🔥','💀','👾','🤖','🦁','🐲','⚡','🌟','🎮',
   '🚀','💎','🎭','🦊','🐺','🦋','🌈','💫','🎯','🏆',
@@ -31,14 +29,14 @@ const EMOJI_CLANS = [
 
 const EMOJI_DATA = {
   smileys:['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🫡','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥸','🥳','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖'],
-  people:['👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','👀','👁️','👅','👄','💋','🧑','👶','🧒','👦','👧','🧑','👱','👨','🧔','👩','🧓','👴','👵','🙍','🙎','🙅','🙆','💁','🙋','🧏','🙇','🤦','🤷','👮','💂','🕵️','👷','🫅','🤴','👸','🧙','🧝','🧛','🧟','🧞','🧜','🧚','👼','🤶','🎅','🦸','🦹'],
-  nature:['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷️','🦂','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦍','🐘','🦛','🌵','🎄','🌲','🌳','🌴','🪵','🌱','🌿','☘️','🍀','🎍','🪴','🎋','🍃','🍂','🍁','🍄','🌾','💐','🌷','🌹','🥀','🌺','🌸','🌼','🌻','🌞','🌝','🌛','🌜','🌚','🌕','🌙','⭐','🌟','💫','✨','🌈','☁️','⛅','🌤️','🌊','❄️'],
+  people:['👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','👀','👁️','👅','👄','💋','🧑','👶','🧒','👦','👧','👱','👨','🧔','👩','🧓','👴','👵','🙍','🙎','🙅','🙆','💁','🙋','🧏','🙇','🤦','🤷','👮','💂','🕵️','👷','🤴','👸','🧙','🧝','🧛','🧟','🧞','🧜','🧚','👼','🤶','🎅','🦸','🦹'],
+  nature:['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷️','🦂','🐢','🐍','🦎','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦍','🐘','🦛','🌵','🎄','🌲','🌳','🌴','🪵','🌱','🌿','☘️','🍀','🍃','🍂','🍁','🍄','🌾','💐','🌷','🌹','🥀','🌺','🌸','🌼','🌻','🌞','🌝','🌛','🌜','🌚','🌕','🌙','⭐','🌟','💫','✨','🌈','☁️','⛅','🌤️','🌊','❄️'],
   food:['🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍈','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🍆','🥑','🥦','🥬','🥒','🌶️','🫑','🧄','🧅','🥔','🍠','🥐','🥯','🍞','🥖','🥨','🧀','🥚','🍳','🧈','🥞','🧇','🥓','🥩','🍗','🍖','🌭','🍔','🍟','🍕','🫓','🥪','🥙','🧆','🌮','🌯','🥗','🍝','🍜','🍲','🍛','🍣','🍱','🥟','🦪','🍤','🍙','🍚','🍘','🍥','🥮','🍢','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍿','🍩','🍪','🌰','🥜','🍯','🍵','☕','🧃','🥤','🧋','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🧉','🍾'],
   activities:['⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🎱','🏓','🏸','🥅','🎯','🪃','🏹','🎣','🤿','🎽','🎿','🛷','🥌','🪁','🎪','🤸','🏋️','🤺','🤼','🤾','🏌️','🏇','🧘','🏄','🚣','🧗','🚵','🚴','🏆','🥇','🥈','🥉','🏅','🎖️','🏵️','🎗️','🎫','🎟️','🎪','🤹','🎭','🎨','🎬','🎤','🎧','🎼','🎵','🎶','🥁','🪘','🎹','🪗','🎸','🎺','🎻','🪕','🎲','🎮','🕹️','🧩','🪅','🎰','🎳'],
   travel:['🚗','🚕','🚙','🚌','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🏍️','🛵','🚲','🛴','🛹','🛼','⛽','🚦','🚧','⚓','⛵','🚤','🛥️','🛳️','🚢','✈️','🛩️','🛫','🛬','🪂','💺','🚁','🛸','🚀','🛶','🚂','🚄','🚅','🚆','🚇','🚈','🚊','🚝','🚞','🏨','🏩','🏪','🏫','🏭','🏗️','🌁','🏠','🏡','🏢','🏬','🏣','🏥','🏦','🌃','🌆','🌇','🌉','🗼','🗽','⛪','🕌','🕍','⛩️','🗾','🗺️','🌍','🌎','🌏','🧭'],
   objects:['⌚','📱','💻','⌨️','🖥️','🖨️','🖱️','💽','💾','💿','📀','📷','📸','📹','🎥','📞','☎️','📺','📻','🧭','⏱️','⏰','📡','🔋','🔌','💡','🔦','🕯️','🪔','🧯','💰','💵','💳','💎','⚖️','🔧','🔨','⚒️','🛠️','🔩','⚙️','🔗','🧰','🧲','🪜','🔑','🗝️','🔐','🔒','🚪','🪞','🪟','🛋️','🪑','🚽','🚿','🛁','🧴','🧷','🧹','🧺','🧻','🧼','🪥','🧽','🛒','🎀','🎁','🎊','🎉','🎈','🎏','🎎','🎐','🎑','🎃','🎄','🎆','🎇','🧨','✨','🎋','🎍'],
   symbols:['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','☮️','✝️','☪️','🕉️','☸️','✡️','🔯','🕎','☯️','☦️','⛎','♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓','✅','❌','⭕','🛑','⛔','📛','🚫','💯','♻️','✅','🔱','🔰','⚠️','☢️','☣️','🆗','🆙','🆒','🆕','🆓','🔞','📵','🔕','🔇','🔈','🔉','🔊','📢','📣','🔔','🔕','🎵','🎶','💹','🔃','🔄','↩️','↪️','⤵️','⤴️','🔀','🔁','🔂','▶️','⏸️','⏹️','⏺️','⏭️','⏮️','⏩','⏪','🔼','🔽','➡️','⬅️','⬆️','⬇️'],
-  flags:['🏳️','🏴','🚩','🏁','🏳️‍🌈','🏳️‍⚧️','🏴‍☠️','🇷🇺','🇺🇸','🇬🇧','🇩🇪','🇫🇷','🇯🇵','🇨🇳','🇰🇷','🇮🇹','🇪🇸','🇧🇷','🇨🇦','🇦🇺','🇺🇦','🇵🇱','🇸🇪','🇳🇴','🇩🇰','🇫🇮','🇳🇱','🇧🇪','🇨🇭','🇦🇹','🇵🇹','🇬🇷','🇹🇷','🇮🇳','🇲🇽','🇦🇷','🇿🇦','🇪🇬','🇸🇦','🇮🇷','🇮🇶','🇹🇭','🇻🇳','🇮🇩','🇵🇭','🇲🇾','🇸🇬','🇳🇿','🇮🇱','🇬🇪','🇦🇲','🇦🇿','🇰🇿','🇺🇿','🇹🇲','🇹🇯','🇰🇬','🇲🇩','🇧🇾','🇱🇻','🇱🇹','🇪🇪','🇫🇮','🇨🇿','🇸🇰','🇭🇺','🇷🇴','🇧🇬','🇭🇷','🇸🇮','🇧🇦','🇷🇸','🇲🇰','🇦🇱','🇲🇪']
+  flags:['🏳️','🏴','🚩','🏁','🏳️‍🌈','🏳️‍⚧️','🏴‍☠️','🇷🇺','🇺🇸','🇬🇧','🇩🇪','🇫🇷','🇯🇵','🇨🇳','🇰🇷','🇮🇹','🇪🇸','🇧🇷','🇨🇦','🇦🇺','🇺🇦','🇵🇱','🇸🇪','🇳🇴','🇩🇰','🇫🇮','🇳🇱','🇧🇪','🇨🇭','🇦🇹','🇵🇹','🇬🇷','🇹🇷','🇮🇳','🇲🇽','🇦🇷','🇿🇦','🇪🇬','🇸🇦','🇮🇷','🇮🇶','🇹🇭','🇻🇳','🇮🇩','🇵🇭','🇲🇾','🇸🇬','🇳🇿','🇮🇱','🇬🇪','🇦🇲','🇦🇿','🇰🇿','🇺🇿','🇹🇲','🇹🇯','🇰🇬','🇲🇩','🇧🇾','🇱🇻','🇱🇹','🇪🇪','🇨🇿','🇸🇰','🇭🇺','🇷🇴','🇧🇬','🇭🇷','🇸🇮','🇧🇦','🇷🇸','🇲🇰','🇦🇱','🇲🇪']
 };
 
 // ==========================================
@@ -70,7 +68,6 @@ function startApp() {
 
     const auth = getAuth();
     if (!auth) { showAuthScreen(); return; }
-
     auth.onAuthStateChanged(async (user) => {
       if (user) {
         currentUser = user;
@@ -91,18 +88,280 @@ function showAuthScreen() {
 async function initApp() {
   document.getElementById('authScreen').classList.add('hidden');
   document.getElementById('appScreen').classList.remove('hidden');
-
   updateSidebarUser();
   applyUserSettings();
   checkAdminStatus();
+  injectMobileSettingsBtn();
+  injectNotifBell();
   showPage('feed');
   loadFeed();
   loadChats();
   buildAnimatedBg();
+  startFeedAutoRefresh();
+  startNotifPolling();
 }
 
 // ==========================================
-// ЧАСТИЦЫ
+// МОБИЛЬНАЯ КНОПКА НАСТРОЕК
+// ==========================================
+function injectMobileSettingsBtn() {
+  const mobileNav = document.querySelector('.mobile-nav');
+  if (!mobileNav) return;
+  if (document.getElementById('mnav-settings')) return;
+  const btn = document.createElement('a');
+  btn.href = '#';
+  btn.className = 'mobile-nav-btn';
+  btn.id = 'mnav-settings';
+  btn.innerHTML = '<i class="fas fa-cog"></i>';
+  btn.onclick = (e) => { e.preventDefault(); showPage('settings'); };
+  mobileNav.appendChild(btn);
+}
+
+// ==========================================
+// КОЛОКОЛЬЧИК УВЕДОМЛЕНИЙ
+// ==========================================
+function injectNotifBell() {
+  const navLinks = document.querySelector('.nav-links');
+  if (!navLinks || document.getElementById('nav-notifs')) return;
+
+  const a = document.createElement('a');
+  a.href = '#';
+  a.className = 'nav-link';
+  a.id = 'nav-notifs';
+  a.onclick = (e) => { e.preventDefault(); showNotifPanel(); };
+  a.innerHTML = `<i class="fas fa-bell"></i><span>Уведомления</span>
+    <span class="nav-badge hidden" id="notifBadge">0</span>`;
+
+  // Вставляем перед настройками
+  const settingsNav = document.getElementById('nav-settings');
+  if (settingsNav) navLinks.insertBefore(a, settingsNav);
+  else navLinks.appendChild(a);
+
+  // Мобильный колокольчик
+  const mobileNav = document.querySelector('.mobile-nav');
+  if (mobileNav && !document.getElementById('mnav-notifs')) {
+    const mb = document.createElement('a');
+    mb.href = '#';
+    mb.className = 'mobile-nav-btn';
+    mb.id = 'mnav-notifs';
+    mb.innerHTML = '<i class="fas fa-bell"></i>';
+    mb.onclick = (e) => { e.preventDefault(); showNotifPanel(); };
+    mobileNav.insertBefore(mb, mobileNav.lastChild);
+  }
+}
+
+// ==========================================
+// УВЕДОМЛЕНИЯ
+// ==========================================
+function getNotifKey() {
+  return 'rupix_notifs_' + currentUser.uid;
+}
+
+function saveNotif(notif) {
+  const key   = getNotifKey();
+  const notifs= JSON.parse(localStorage.getItem(key) || '[]');
+  notifs.unshift({ ...notif, id: Date.now(), read: false, time: new Date().toISOString() });
+  // Храним последние 50
+  localStorage.setItem(key, JSON.stringify(notifs.slice(0, 50)));
+  updateNotifBadge();
+}
+
+function getNotifs() {
+  return JSON.parse(localStorage.getItem(getNotifKey()) || '[]');
+}
+
+function markNotifsRead() {
+  const key   = getNotifKey();
+  const notifs= getNotifs().map(n => ({ ...n, read: true }));
+  localStorage.setItem(key, JSON.stringify(notifs));
+  unreadNotifs = 0;
+  updateNotifBadge();
+}
+
+function updateNotifBadge() {
+  const notifs  = getNotifs();
+  const unread  = notifs.filter(n => !n.read).length;
+  unreadNotifs  = unread;
+
+  const badge   = document.getElementById('notifBadge');
+  if (badge) {
+    badge.textContent = unread > 9 ? '9+' : unread;
+    badge.classList.toggle('hidden', unread === 0);
+  }
+}
+
+function showNotifPanel() {
+  // Убираем старую панель если есть
+  const old = document.getElementById('notifPanelModal');
+  if (old) old.remove();
+
+  const notifs = getNotifs();
+  markNotifsRead();
+
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.id = 'notifPanelModal';
+  modal.innerHTML = `
+    <div class="modal-overlay" onclick="closeModal('notifPanelModal')"></div>
+    <div class="modal-content small-modal" style="max-width:420px">
+      <div class="modal-header">
+        <h3 class="pixel-title" style="margin:0">Уведомления</h3>
+        <button class="close-btn" onclick="closeModal('notifPanelModal')">✕</button>
+      </div>
+      <div style="max-height:500px;overflow-y:auto">
+        ${notifs.length === 0
+          ? '<div class="empty-state" style="padding:2rem">Уведомлений пока нет</div>'
+          : notifs.map(n => `
+            <div style="display:flex;align-items:center;gap:0.75rem;padding:0.9rem 1rem;
+                        border-bottom:1px solid var(--border);
+                        background:${n.read ? 'transparent' : 'var(--accent-glow)'}">
+              <span style="font-size:1.4rem">${n.icon||'🔔'}</span>
+              <div style="flex:1">
+                <div style="font-size:0.9rem">${esc(n.text)}</div>
+                <div style="font-size:0.75rem;color:var(--text-muted)">${timeAgo(n.time)}</div>
+              </div>
+            </div>
+          `).join('')}
+      </div>
+    </div>`;
+
+  document.body.appendChild(modal);
+}
+
+function startNotifPolling() {
+  updateNotifBadge();
+  if (notifInterval) clearInterval(notifInterval);
+  notifInterval = setInterval(() => {
+    updateNotifBadge();
+    checkNewMessages();
+  }, 5000);
+}
+
+async function checkNewMessages() {
+  if (!currentUser) return;
+  // Проверяем новые сообщения в чатах
+  const chats = DEMO_MODE
+    ? Object.values(DemoStorage.chats).filter(c => c.participants?.includes(currentUser.uid))
+    : [];
+
+  for (const chat of chats) {
+    const msgs = DemoStorage.getMessages(chat.id);
+    if (!msgs.length) continue;
+    const last = msgs[msgs.length - 1];
+    if (last.senderId !== currentUser.uid) {
+      const lastSeenKey = 'rupix_lastseen_' + chat.id;
+      const lastSeen    = localStorage.getItem(lastSeenKey);
+      if (lastSeen !== last.id) {
+        const sender = DemoStorage.getUser(last.senderId);
+        saveNotif({
+          icon: '💬',
+          text: `${sender?.name || 'Кто-то'} написал вам: "${last.text.substring(0,40)}"`
+        });
+        localStorage.setItem(lastSeenKey, last.id);
+      }
+    }
+  }
+}
+
+// ==========================================
+// АВТО-ОБНОВЛЕНИЕ ЛЕНТЫ (без моргания)
+// ==========================================
+function startFeedAutoRefresh() {
+  if (feedInterval) clearInterval(feedInterval);
+  feedInterval = setInterval(async () => {
+    // Только если мы на странице ленты
+    const feedPage = document.getElementById('feedPage');
+    if (!feedPage || !feedPage.classList.contains('active')) return;
+
+    await silentFeedRefresh();
+  }, 3000); // каждые 3 секунды
+}
+
+async function silentFeedRefresh() {
+  try {
+    let posts = [];
+    if (DEMO_MODE) {
+      posts = Object.values(DemoStorage.posts)
+        .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+    } else {
+      const snap = await getDB().collection('posts')
+        .orderBy('createdAt','desc').limit(40).get();
+      posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    }
+
+    if (!posts.length) return;
+
+    const container = document.getElementById('feedContainer');
+    if (!container) return;
+
+    // Проверяем есть ли новые посты
+    const newIds = new Set(posts.map(p => p.id));
+    const hasNew = posts.some(p => !lastFeedPostIds.has(p.id));
+
+    if (!hasNew && lastFeedPostIds.size > 0) {
+      // Обновляем только счётчики лайков/комментов без перерисовки
+      posts.forEach(post => {
+        updatePostCounters(post);
+      });
+      return;
+    }
+
+    lastFeedPostIds = newIds;
+
+    // Добавляем только новые посты сверху без очистки
+    const existingIds = new Set(
+      [...container.querySelectorAll('.post-card')].map(el => el.id.replace('post-',''))
+    );
+
+    const newPosts = posts.filter(p => !existingIds.has(p.id));
+
+    newPosts.forEach(post => {
+      const card = buildPostCard(post);
+      card.style.opacity = '0';
+      card.style.transform = 'translateY(-10px)';
+      container.insertBefore(card, container.firstChild);
+      // Плавное появление
+      requestAnimationFrame(() => {
+        card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+        card.style.opacity = '1';
+        card.style.transform = 'translateY(0)';
+      });
+    });
+
+    // Обновляем счётчики
+    posts.forEach(post => updatePostCounters(post));
+
+  } catch(e) {
+    // Тихая ошибка — не показываем пользователю
+  }
+}
+
+function updatePostCounters(post) {
+  const card = document.getElementById('post-' + post.id);
+  if (!card) return;
+
+  const likeBtn   = card.querySelector(`#like-${post.id}`);
+  const repostBtn = card.querySelector(`#repost-${post.id}`);
+
+  if (likeBtn) {
+    const count = (post.likes || []).length;
+    const countEl = likeBtn.querySelector('.action-count');
+    if (countEl && countEl.textContent !== String(count)) {
+      countEl.textContent = count;
+    }
+  }
+
+  if (repostBtn) {
+    const count = (post.reposts || []).length;
+    const countEl = repostBtn.querySelector('.action-count');
+    if (countEl && countEl.textContent !== String(count)) {
+      countEl.textContent = count;
+    }
+  }
+}
+
+// ==========================================
+// ЧАСТИЦЫ И ФОН
 // ==========================================
 function initParticles() {
   const container = document.getElementById('pixelParticles');
@@ -131,7 +390,7 @@ function buildAnimatedBg() {
   bg.innerHTML = '';
   const colors = ['#ff6b35','#00ffff','#ff00ff','#00ff41','#ffff00','#4488ff','#aa44ff'];
   for (let i = 0; i < 18; i++) {
-    const b = document.createElement('div');
+    const b    = document.createElement('div');
     const size = 15 + Math.random() * 70;
     b.className = 'bubble';
     b.style.cssText = `
@@ -177,12 +436,11 @@ async function loginUser() {
   const email    = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPassword').value;
   const errorEl  = document.getElementById('loginError');
-
   if (!email || !password) { showError(errorEl, 'Заполните все поля'); return; }
 
   if (DEMO_MODE) {
-    const users = DemoStorage.users;
-    const user  = Object.values(users).find(u => u.email === email && u.password === password);
+    const user = Object.values(DemoStorage.users)
+      .find(u => u.email === email && u.password === password);
     if (user) {
       currentUser     = { uid: user.uid };
       currentUserData = { ...user };
@@ -195,14 +453,11 @@ async function loginUser() {
   }
 
   try {
-    const auth = getAuth();
-    const cred = await auth.signInWithEmailAndPassword(email, password);
+    const cred = await getAuth().signInWithEmailAndPassword(email, password);
     currentUser = cred.user;
     await loadUserData(currentUser.uid);
     initApp();
-  } catch (e) {
-    showError(errorEl, getFirebaseError(e.code));
-  }
+  } catch(e) { showError(errorEl, getFirebaseError(e.code)); }
 }
 
 async function registerUser() {
@@ -217,12 +472,9 @@ async function registerUser() {
   if (password.length < 6)                         { showError(errorEl, 'Пароль минимум 6 символов'); return; }
 
   const userData = {
-    name, username, email,
-    clan: selectedClan,
-    bio: '', website: '', city: '',
-    avatar: '',
-    followers: [], following: [],
-    postsCount: 0,
+    name, username, email, clan: selectedClan,
+    bio: '', website: '', city: '', avatar: '',
+    followers: [], following: [], postsCount: 0,
     isAdmin: false, isModerator: false, isBanned: false,
     createdAt: new Date().toISOString(),
     settings: {
@@ -235,9 +487,8 @@ async function registerUser() {
   if (DEMO_MODE) {
     const existing = Object.values(DemoStorage.users).find(u => u.username === username);
     if (existing) { showError(errorEl, 'Username уже занят'); return; }
-
-    const uid = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2,5);
-    userData.uid      = uid;
+    const uid       = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2,5);
+    userData.uid    = uid;
     userData.password = password;
     DemoStorage.setUser(uid, userData);
     localStorage.setItem('rupix_current_uid', uid);
@@ -248,17 +499,14 @@ async function registerUser() {
   }
 
   try {
-    const auth = getAuth();
     const db   = getDB();
-    const cred = await auth.createUserWithEmailAndPassword(email, password);
-    currentUser = cred.user;
-    userData.uid = currentUser.uid;
+    const cred = await getAuth().createUserWithEmailAndPassword(email, password);
+    currentUser      = cred.user;
+    userData.uid     = currentUser.uid;
     await db.collection('users').doc(currentUser.uid).set(userData);
-    currentUserData = { uid: currentUser.uid, ...userData };
+    currentUserData  = { uid: currentUser.uid, ...userData };
     initApp();
-  } catch (e) {
-    showError(errorEl, getFirebaseError(e.code));
-  }
+  } catch(e) { showError(errorEl, getFirebaseError(e.code)); }
 }
 
 function validateUsername(input) {
@@ -278,6 +526,10 @@ async function loadUserData(uid) {
 }
 
 async function logoutUser() {
+  if (feedInterval)  clearInterval(feedInterval);
+  if (chatInterval)  clearInterval(chatInterval);
+  if (notifInterval) clearInterval(notifInterval);
+
   if (DEMO_MODE) {
     localStorage.removeItem('rupix_current_uid');
     currentUser = null; currentUserData = null;
@@ -296,8 +548,7 @@ async function logoutUser() {
 // ==========================================
 function showPage(name) {
   document.querySelectorAll('.page').forEach(p => {
-    p.classList.remove('active');
-    p.classList.add('hidden');
+    p.classList.remove('active'); p.classList.add('hidden');
   });
   const page = document.getElementById(name + 'Page');
   if (page) { page.classList.remove('hidden'); page.classList.add('active'); }
@@ -318,21 +569,15 @@ function showMyProfile() {
   if (currentUser) { showProfile(currentUser.uid); showPage('profile'); }
 }
 
-// ==========================================
-// SIDEBAR
-// ==========================================
 function updateSidebarUser() {
   if (!currentUserData) return;
-  const av   = currentUserData.avatar || genAvatar(currentUserData.name);
-  const name = currentUserData.name || 'Пользователь';
-  const un   = currentUserData.username || '...';
-
+  const av = currentUserData.avatar || genAvatar(currentUserData.name);
   const el = (id) => document.getElementById(id);
   if (el('sidebarAvatar'))    el('sidebarAvatar').src = av;
-  if (el('sidebarName'))      el('sidebarName').textContent = name;
-  if (el('sidebarUsername'))  el('sidebarUsername').textContent = '@' + un;
+  if (el('sidebarName'))      el('sidebarName').textContent = currentUserData.name || 'Пользователь';
+  if (el('sidebarUsername'))  el('sidebarUsername').textContent = '@' + (currentUserData.username || '...');
   if (el('createPostAvatar')) el('createPostAvatar').src = av;
-  if (el('createPostName'))   el('createPostName').textContent = name;
+  if (el('createPostName'))   el('createPostName').textContent = currentUserData.name;
   if (el('commentAvatar'))    el('commentAvatar').src = av;
 }
 
@@ -346,9 +591,6 @@ async function checkAdminStatus() {
   if (currentUserData.isAdmin && adminNav) adminNav.classList.remove('hidden');
 }
 
-// ==========================================
-// НАСТРОЙКИ — ПРИМЕНЕНИЕ
-// ==========================================
 function applyUserSettings() {
   if (!currentUserData?.settings) return;
   const s = currentUserData.settings;
@@ -366,10 +608,10 @@ function applyUserSettings() {
 async function loadFeed() {
   const container = document.getElementById('feedContainer');
   container.innerHTML = '<div class="loading-posts">Загружаем посты...</div>';
+  lastFeedPostIds = new Set();
 
   try {
     let posts = [];
-
     if (DEMO_MODE) {
       posts = Object.values(DemoStorage.posts)
         .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -390,18 +632,21 @@ async function loadFeed() {
     }
 
     container.innerHTML = '';
-    posts.forEach(p => container.appendChild(buildPostCard(p)));
+    posts.forEach(p => {
+      container.appendChild(buildPostCard(p));
+      lastFeedPostIds.add(p.id);
+    });
 
   } catch(e) {
     console.error(e);
-    container.innerHTML = '<div class="error-msg">Ошибка загрузки ленты. Попробуйте позже.</div>';
+    container.innerHTML = '<div class="error-msg">Ошибка загрузки ленты</div>';
   }
 }
 
 function buildPostCard(post) {
   const card = document.createElement('div');
   card.className = 'post-card';
-  card.id = 'post-' + post.id;
+  card.id        = 'post-' + post.id;
 
   const isLiked    = post.likes   && post.likes.includes(currentUser?.uid);
   const isReposted = post.reposts && post.reposts.includes(currentUser?.uid);
@@ -409,7 +654,6 @@ function buildPostCard(post) {
   const reposts    = (post.reposts || []).length;
   const comments   = post.commentsCount || 0;
   const av         = post.authorAvatar || genAvatar(post.authorName);
-  const text       = formatText(post.text || '');
 
   card.innerHTML = `
     <div class="post-header">
@@ -422,7 +666,7 @@ function buildPostCard(post) {
       <button class="post-menu-btn" onclick="postMenu('${post.id}','${post.authorId}')">⋯</button>
     </div>
     ${post.image ? `<img src="${post.image}" alt="post" class="post-image" onclick="openPostView('${post.id}')">` : ''}
-    <div class="post-body"><p class="post-text">${text}</p></div>
+    <div class="post-body"><p class="post-text">${formatText(post.text||'')}</p></div>
     <div class="post-actions">
       <button class="action-btn ${isLiked?'liked':''}" id="like-${post.id}" onclick="toggleLike('${post.id}',this)">
         ${isLiked?'❤️':'🤍'} <span class="action-count">${likes}</span>
@@ -447,7 +691,7 @@ function formatText(text) {
 }
 
 // ==========================================
-// ЛАЙКИ / РЕПОСТЫ / ШЭРИНГ
+// ЛАЙКИ / РЕПОСТЫ
 // ==========================================
 async function toggleLike(postId, btn) {
   if (!currentUser) { showToast('Войдите в аккаунт', 'error'); return; }
@@ -455,26 +699,35 @@ async function toggleLike(postId, btn) {
   const isLiked = btn.classList.contains('liked');
   const countEl = btn.querySelector('.action-count');
   const count   = parseInt(countEl.textContent) || 0;
+  const newCount= isLiked ? Math.max(0,count-1) : count+1;
 
   btn.classList.toggle('liked');
-  countEl.textContent = isLiked ? Math.max(0, count-1) : count+1;
-  btn.querySelector('span:first-child') && (btn.innerHTML = `${isLiked?'🤍':'❤️'} <span class="action-count">${isLiked?Math.max(0,count-1):count+1}</span>`);
+  btn.innerHTML = `${isLiked?'🤍':'❤️'} <span class="action-count">${newCount}</span>`;
 
   if (DEMO_MODE) {
     const post = DemoStorage.getPost(postId);
     if (post) {
       if (!post.likes) post.likes = [];
       const idx = post.likes.indexOf(currentUser.uid);
-      if (idx === -1) post.likes.push(currentUser.uid);
-      else post.likes.splice(idx, 1);
+      if (idx === -1) {
+        post.likes.push(currentUser.uid);
+        // Уведомление автору поста
+        if (post.authorId !== currentUser.uid) {
+          saveNotifForUser(post.authorId, {
+            icon: '❤️',
+            text: `${currentUserData.name} лайкнул ваш пост`
+          });
+        }
+      } else {
+        post.likes.splice(idx, 1);
+      }
       DemoStorage.setPost(postId, post);
     }
     return;
   }
 
   try {
-    const ref = getDB().collection('posts').doc(postId);
-    await ref.update({
+    await getDB().collection('posts').doc(postId).update({
       likes: isLiked
         ? firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
         : firebase.firestore.FieldValue.arrayUnion(currentUser.uid)
@@ -490,7 +743,7 @@ async function toggleRepost(postId, btn) {
   const count      = parseInt(countEl.textContent) || 0;
 
   btn.classList.toggle('reposted');
-  countEl.textContent = isReposted ? Math.max(0,count-1) : count+1;
+  btn.innerHTML = `🔁 <span class="action-count">${isReposted?Math.max(0,count-1):count+1}</span>`;
 
   if (!isReposted) showToast('Репост добавлен', 'success');
 
@@ -508,30 +761,24 @@ async function toggleRepost(postId, btn) {
 
 function sharePost(postId) {
   const url = window.location.origin + '/?post=' + postId;
-  if (navigator.share) {
-    navigator.share({ title: 'RuPix', url });
-  } else {
-    navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована', 'success'));
-  }
+  if (navigator.share) navigator.share({ title: 'RuPix', url });
+  else navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована', 'success'));
 }
 
 function postMenu(postId, authorId) {
   const isOwn   = currentUser && authorId === currentUser.uid;
   const isAdmin = currentUserData?.isAdmin;
   const items   = [];
-
-  if (isOwn || isAdmin) items.push({ label: 'Удалить пост',   fn: () => deletePost(postId) });
-  items.push({ label: 'Пожаловаться', fn: () => reportPost(postId) });
-  items.push({ label: 'Поделиться',   fn: () => sharePost(postId)  });
-
-  const choice = prompt(items.map((it,i) => `${i+1}. ${it.label}`).join('\n') + '\n\nВведите номер или отмена:');
+  if (isOwn || isAdmin) items.push({ label:'Удалить пост',   fn: () => deletePost(postId) });
+  items.push({ label:'Пожаловаться', fn: () => reportPost(postId) });
+  items.push({ label:'Поделиться',   fn: () => sharePost(postId)  });
+  const choice = prompt(items.map((it,i) => `${i+1}. ${it.label}`).join('\n') + '\n\nВведите номер:');
   const n = parseInt(choice);
   if (n >= 1 && n <= items.length) items[n-1].fn();
 }
 
 async function deletePost(postId) {
   if (!confirm('Удалить этот пост?')) return;
-
   if (DEMO_MODE) {
     DemoStorage.deletePost(postId);
     const el = document.getElementById('post-' + postId);
@@ -539,7 +786,6 @@ async function deletePost(postId) {
     showToast('Пост удалён', 'success');
     return;
   }
-
   try {
     await getDB().collection('posts').doc(postId).delete();
     const el = document.getElementById('post-' + postId);
@@ -570,7 +816,6 @@ function previewPostImage(e) {
   const file = e.target.files[0];
   if (!file) return;
   if (file.size > 5*1024*1024) { showToast('Файл больше 5MB', 'error'); return; }
-
   const reader = new FileReader();
   reader.onload = (ev) => {
     postImageBase64 = ev.target.result;
@@ -594,16 +839,14 @@ function clearPostImage() {
 function updatePostPreview() {
   const text = document.getElementById('postText').value;
   const tags  = [...text.matchAll(/#(\w+)/g)].map(m => m[1]);
-  const prev  = document.getElementById('postHashtagPreview');
-  prev.innerHTML = tags.map(t => `<span class="hashtag-chip">#${t}</span>`).join('');
+  document.getElementById('postHashtagPreview').innerHTML =
+    tags.map(t => `<span class="hashtag-chip">#${t}</span>`).join('');
 }
 
 async function createPost() {
   if (!currentUser || !currentUserData) return;
-
   const text    = document.getElementById('postText').value.trim();
   const privacy = document.getElementById('postPrivacy').value;
-
   if (!text && !postImageBase64) { showToast('Напишите текст или добавьте фото', 'error'); return; }
 
   const postId   = 'post_' + Date.now() + '_' + Math.random().toString(36).substr(2,5);
@@ -611,13 +854,10 @@ async function createPost() {
 
   const postData = {
     id: postId, text, image: postImageBase64 || null,
-    authorId:       currentUser.uid,
-    authorName:     currentUserData.name,
-    authorUsername: currentUserData.username,
-    authorAvatar:   currentUserData.avatar || '',
-    authorClan:     currentUserData.clan   || '😎',
-    hashtags, privacy,
-    likes: [], reposts: [], commentsCount: 0,
+    authorId: currentUser.uid, authorName: currentUserData.name,
+    authorUsername: currentUserData.username, authorAvatar: currentUserData.avatar || '',
+    authorClan: currentUserData.clan || '😎',
+    hashtags, privacy, likes: [], reposts: [], commentsCount: 0,
     createdAt: new Date().toISOString()
   };
 
@@ -635,18 +875,14 @@ async function createPost() {
   }
 
   try {
-    const db = getDB();
-    await db.collection('posts').doc(postId).set(postData);
-    await db.collection('users').doc(currentUser.uid).update({
+    await getDB().collection('posts').doc(postId).set(postData);
+    await getDB().collection('users').doc(currentUser.uid).update({
       postsCount: firebase.firestore.FieldValue.increment(1)
     });
     closeModal('createPostModal');
     showToast('Пост опубликован', 'success');
     loadFeed();
-  } catch(e) {
-    console.error(e);
-    showToast('Ошибка публикации', 'error');
-  }
+  } catch(e) { console.error(e); showToast('Ошибка публикации', 'error'); }
 }
 
 // ==========================================
@@ -660,22 +896,20 @@ function showEmojiCategory(cat, btn) {
   const grid = document.getElementById('emojiGrid');
   if (!grid) return;
   grid.innerHTML = '';
-  const emojis = EMOJI_DATA[cat] || [];
-  emojis.forEach(emoji => {
+  (EMOJI_DATA[cat] || []).forEach(emoji => {
     const span = document.createElement('span');
-    span.className   = 'emoji-item';
+    span.className = 'emoji-item';
     span.textContent = emoji;
-    span.title       = emoji;
-    span.onclick     = () => insertEmojiToPost(emoji);
+    span.onclick = () => insertEmojiToPost(emoji);
     grid.appendChild(span);
   });
 }
 
 function insertEmojiToPost(emoji) {
-  const ta  = document.getElementById('postText');
+  const ta = document.getElementById('postText');
   if (!ta) return;
   const pos = ta.selectionStart;
-  ta.value  = ta.value.slice(0, pos) + emoji + ta.value.slice(pos);
+  ta.value  = ta.value.slice(0,pos) + emoji + ta.value.slice(pos);
   ta.selectionStart = ta.selectionEnd = pos + emoji.length;
   ta.focus();
   updatePostPreview();
@@ -702,18 +936,15 @@ function insertCommentEmoji(emoji) {
 // ==========================================
 async function openComments(postId) {
   currentPostIdComments = postId;
-  const list = document.getElementById('commentsList');
-  list.innerHTML = '<div class="loading-posts">Загрузка...</div>';
+  document.getElementById('commentsList').innerHTML = '<div class="loading-posts">Загрузка...</div>';
   showModal('commentsModal');
   await loadComments(postId);
 }
 
 async function loadComments(postId) {
   const list = document.getElementById('commentsList');
-
   try {
     let comments = [];
-
     if (DEMO_MODE) {
       comments = DemoStorage.getComments(postId);
     } else {
@@ -723,15 +954,15 @@ async function loadComments(postId) {
     }
 
     if (!comments.length) {
-      list.innerHTML = '<div class="empty-state" style="padding:2rem">Комментариев пока нет. Будьте первым!</div>';
+      list.innerHTML = '<div class="empty-state" style="padding:2rem">Комментариев пока нет</div>';
       return;
     }
 
     list.innerHTML = '';
     comments.forEach(c => {
-      const el  = document.createElement('div');
+      const el = document.createElement('div');
       el.className = 'comment-item';
-      const av  = c.authorAvatar || genAvatar(c.authorName);
+      const av = c.authorAvatar || genAvatar(c.authorName);
       el.innerHTML = `
         <img src="${av}" alt="av" class="mini-avatar">
         <div class="comment-content">
@@ -741,32 +972,26 @@ async function loadComments(postId) {
         </div>`;
       list.appendChild(el);
     });
-
     list.scrollTop = list.scrollHeight;
   } catch(e) {
-    console.error(e);
-    list.innerHTML = '<div class="error-msg">Ошибка загрузки комментариев</div>';
+    list.innerHTML = '<div class="error-msg">Ошибка загрузки</div>';
   }
 }
 
 async function submitComment() {
   if (!currentUser || !currentUserData || !currentPostIdComments) return;
-
   const inp  = document.getElementById('commentInput');
   const text = inp.value.trim();
   if (!text) return;
 
   const comment = {
-    id:             'com_' + Date.now(),
-    text,
-    authorId:       currentUser.uid,
-    authorName:     currentUserData.name,
+    id: 'com_' + Date.now(), text,
+    authorId: currentUser.uid, authorName: currentUserData.name,
     authorUsername: currentUserData.username,
-    authorAvatar:   currentUserData.avatar || '',
-    authorClan:     currentUserData.clan   || '😎',
-    createdAt:      new Date().toISOString()
+    authorAvatar: currentUserData.avatar || '',
+    authorClan: currentUserData.clan || '😎',
+    createdAt: new Date().toISOString()
   };
-
   inp.value = '';
 
   if (DEMO_MODE) {
@@ -775,6 +1000,13 @@ async function submitComment() {
     if (post) {
       post.commentsCount = (post.commentsCount||0)+1;
       DemoStorage.setPost(currentPostIdComments, post);
+      // Уведомление автору
+      if (post.authorId !== currentUser.uid) {
+        saveNotifForUser(post.authorId, {
+          icon: '💬',
+          text: `${currentUserData.name} прокомментировал ваш пост: "${text.substring(0,40)}"`
+        });
+      }
     }
     await loadComments(currentPostIdComments);
     return;
@@ -802,13 +1034,10 @@ async function openPostView(postId) {
       if (doc.exists) post = { id: doc.id, ...doc.data() };
     } catch(e) {}
   }
-
   if (!post) return;
 
-  const content = document.getElementById('postViewContent');
-  const av      = post.authorAvatar || genAvatar(post.authorName);
-
-  content.innerHTML = `
+  const av = post.authorAvatar || genAvatar(post.authorName);
+  document.getElementById('postViewContent').innerHTML = `
     <div style="padding:1.5rem">
       <div class="post-header" style="margin-bottom:1rem">
         <img src="${av}" alt="av" class="post-avatar"
@@ -827,19 +1056,17 @@ async function openPostView(postId) {
         <button class="action-btn" onclick="toggleLike('${post.id}',this)">
           🤍 <span class="action-count">${(post.likes||[]).length}</span>
         </button>
-        <button class="action-btn"
-                onclick="closeModal('postViewModal');openComments('${post.id}')">
+        <button class="action-btn" onclick="closeModal('postViewModal');openComments('${post.id}')">
           💬 <span class="action-count">${post.commentsCount||0}</span>
         </button>
         <button class="action-btn" onclick="sharePost('${post.id}')">📤</button>
       </div>
     </div>`;
-
   showModal('postViewModal');
 }
 
 // ==========================================
-// ПРОФИЛЬ
+// ПРОФИЛЬ (ИСПРАВЛЕН БАГ С ПОСТАМИ)
 // ==========================================
 async function showProfile(uid) {
   showPage('profile');
@@ -849,8 +1076,8 @@ async function showProfile(uid) {
   try {
     let userData;
     if (DEMO_MODE) {
-      userData = DemoStorage.getUser(uid);
-      if (userData) userData = { uid, ...userData };
+      const u = DemoStorage.getUser(uid);
+      userData = u ? { uid, ...u } : null;
     } else {
       const doc = await getDB().collection('users').doc(uid).get();
       userData  = doc.exists ? { uid, ...doc.data() } : null;
@@ -867,25 +1094,26 @@ async function showProfile(uid) {
     const following   = (userData.following || []).length;
     const av          = userData.avatar || genAvatar(userData.name);
 
+    // ИСПРАВЛЕН БАГ: кнопки теперь НЕ перекрывают аватар на мобильном
     content.innerHTML = `
       <div class="profile-header">
         <div class="profile-cover"><div class="profile-cover-pattern"></div></div>
         <div class="profile-info">
-          <div class="profile-actions-top">
-            ${isOwn ? `
-              <button class="pixel-btn" onclick="showEditProfile()">Редактировать</button>
-            ` : `
-              <button class="pixel-btn ${isFollowing?'':'primary-btn'}"
-                      onclick="toggleFollow('${uid}',this)">
-                ${isFollowing ? 'Отписаться' : 'Подписаться'}
-              </button>
-              <button class="pixel-btn" onclick="startChat('${uid}')">Написать</button>
-            `}
-          </div>
           <div class="profile-avatar-container">
             <img src="${av}" alt="avatar" class="profile-avatar-large">
           </div>
-          <div class="profile-name-row">
+          <div class="profile-actions-top">
+            ${isOwn ? `
+              <button class="pixel-btn small-btn" onclick="showEditProfile()">Редактировать</button>
+            ` : `
+              <button class="pixel-btn small-btn ${isFollowing?'':'primary-btn'}"
+                      onclick="toggleFollow('${uid}',this)">
+                ${isFollowing ? 'Отписаться' : 'Подписаться'}
+              </button>
+              <button class="pixel-btn small-btn" onclick="startChat('${uid}')">Написать</button>
+            `}
+          </div>
+          <div class="profile-name-row" style="margin-top:0.5rem">
             <span class="profile-name">${esc(userData.name||'Пользователь')}</span>
             <span class="profile-clan">${userData.clan||'😎'}</span>
             ${userData.isAdmin ? '<span style="background:var(--red);color:#fff;padding:0.1rem 0.4rem;border-radius:4px;font-size:0.7rem">ADMIN</span>' : ''}
@@ -899,26 +1127,16 @@ async function showProfile(uid) {
             <span>С ${new Date(userData.createdAt||Date.now()).toLocaleDateString('ru',{year:'numeric',month:'long'})}</span>
           </div>
           <div class="profile-stats">
-            <div class="profile-stat">
-              <span class="stat-num">${userData.postsCount||0}</span>
-              <span class="stat-label">Постов</span>
-            </div>
-            <div class="profile-stat">
-              <span class="stat-num">${followers}</span>
-              <span class="stat-label">Подписчиков</span>
-            </div>
-            <div class="profile-stat">
-              <span class="stat-num">${following}</span>
-              <span class="stat-label">Подписок</span>
-            </div>
+            <div class="profile-stat"><span class="stat-num">${userData.postsCount||0}</span><span class="stat-label">Постов</span></div>
+            <div class="profile-stat"><span class="stat-num">${followers}</span><span class="stat-label">Подписчиков</span></div>
+            <div class="profile-stat"><span class="stat-num">${following}</span><span class="stat-label">Подписок</span></div>
           </div>
         </div>
       </div>
-      <div id="profilePostsGrid" class="profile-posts-grid">
-        <div class="loading-posts" style="grid-column:1/-1">Загрузка постов...</div>
-      </div>`;
+      <div id="profilePostsGrid" class="profile-posts-grid"></div>`;
 
-    loadProfilePosts(uid);
+    // Загружаем посты сразу
+    await loadProfilePosts(uid);
 
   } catch(e) {
     console.error(e);
@@ -930,20 +1148,29 @@ async function loadProfilePosts(uid) {
   const grid = document.getElementById('profilePostsGrid');
   if (!grid) return;
 
+  grid.innerHTML = '<div class="loading-posts" style="grid-column:1/-1">Загрузка постов...</div>';
+
   try {
     let posts = [];
     if (DEMO_MODE) {
-      posts = Object.values(DemoStorage.posts)
+      // ИСПРАВЛЕН БАГ: правильная фильтрация по authorId
+      const allPosts = DemoStorage.posts;
+      posts = Object.values(allPosts)
         .filter(p => p.authorId === uid)
-        .sort((a,b) => new Date(b.createdAt)-new Date(a.createdAt));
+        .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
     } else {
       const snap = await getDB().collection('posts')
-        .where('authorId','==',uid).orderBy('createdAt','desc').get();
+        .where('authorId','==',uid)
+        .orderBy('createdAt','desc').get();
       posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     }
 
     if (!posts.length) {
-      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><span class="empty-state-icon">📷</span><p>Постов пока нет</p></div>';
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1">
+          <span class="empty-state-icon">📷</span>
+          <p>Постов пока нет</p>
+        </div>`;
       return;
     }
 
@@ -968,12 +1195,14 @@ async function loadProfilePosts(uid) {
         grid.appendChild(thumb);
       }
     });
-  } catch(e) { console.error(e); }
+  } catch(e) {
+    console.error('loadProfilePosts error:', e);
+    grid.innerHTML = '<div class="error-msg" style="grid-column:1/-1">Ошибка загрузки постов</div>';
+  }
 }
 
 async function toggleFollow(uid, btn) {
   if (!currentUser || !currentUserData) return;
-
   const isFollowing = currentUserData.following?.includes(uid);
   if (!currentUserData.following) currentUserData.following = [];
 
@@ -982,6 +1211,10 @@ async function toggleFollow(uid, btn) {
     btn.textContent = 'Отписаться';
     btn.classList.remove('primary-btn');
     showToast('Вы подписались', 'success');
+    saveNotifForUser(uid, {
+      icon: '👤',
+      text: `${currentUserData.name} подписался на вас`
+    });
   } else {
     currentUserData.following = currentUserData.following.filter(id => id !== uid);
     btn.textContent = 'Подписаться';
@@ -991,12 +1224,12 @@ async function toggleFollow(uid, btn) {
 
   if (DEMO_MODE) {
     DemoStorage.setUser(currentUser.uid, currentUserData);
-    const otherUser = DemoStorage.getUser(uid);
-    if (otherUser) {
-      if (!otherUser.followers) otherUser.followers = [];
-      if (!isFollowing) otherUser.followers.push(currentUser.uid);
-      else otherUser.followers = otherUser.followers.filter(id => id !== currentUser.uid);
-      DemoStorage.setUser(uid, otherUser);
+    const other = DemoStorage.getUser(uid);
+    if (other) {
+      if (!other.followers) other.followers = [];
+      if (!isFollowing) other.followers.push(currentUser.uid);
+      else other.followers = other.followers.filter(id => id !== currentUser.uid);
+      DemoStorage.setUser(uid, other);
     }
     return;
   }
@@ -1017,6 +1250,17 @@ async function toggleFollow(uid, btn) {
 }
 
 // ==========================================
+// УВЕДОМЛЕНИЯ ДЛЯ ДРУГИХ ПОЛЬЗОВАТЕЛЕЙ
+// ==========================================
+function saveNotifForUser(targetUid, notif) {
+  // В демо-режиме сохраняем в localStorage для targetUid
+  const key   = 'rupix_notifs_' + targetUid;
+  const notifs= JSON.parse(localStorage.getItem(key) || '[]');
+  notifs.unshift({ ...notif, id: Date.now(), read: false, time: new Date().toISOString() });
+  localStorage.setItem(key, JSON.stringify(notifs.slice(0, 50)));
+}
+
+// ==========================================
 // РЕДАКТИРОВАНИЕ ПРОФИЛЯ
 // ==========================================
 function showEditProfile() {
@@ -1026,7 +1270,8 @@ function showEditProfile() {
   document.getElementById('editBio').value      = currentUserData.bio      || '';
   document.getElementById('editWebsite').value  = currentUserData.website  || '';
   document.getElementById('editCity').value     = currentUserData.city     || '';
-  document.getElementById('editAvatarPreview').src = currentUserData.avatar || genAvatar(currentUserData.name);
+  document.getElementById('editAvatarPreview').src =
+    currentUserData.avatar || genAvatar(currentUserData.name);
   avatarBase64 = null;
   showModal('editProfileModal');
 }
@@ -1045,7 +1290,6 @@ function previewAvatar(e) {
 
 async function saveProfile() {
   if (!currentUser || !currentUserData) return;
-
   const name     = document.getElementById('editName').value.trim();
   const username = document.getElementById('editUsername').value.trim().toLowerCase();
   const bio      = document.getElementById('editBio').value.trim();
@@ -1060,7 +1304,6 @@ async function saveProfile() {
 
   const updates = { name, username, bio, website, city };
   if (avatarBase64) updates.avatar = avatarBase64;
-
   Object.assign(currentUserData, updates);
 
   if (DEMO_MODE) {
@@ -1080,30 +1323,108 @@ async function saveProfile() {
     showToast('Профиль сохранён', 'success');
     showProfile(currentUser.uid);
     avatarBase64 = null;
-  } catch(e) {
-    console.error(e);
-    showToast('Ошибка сохранения', 'error');
-  }
+  } catch(e) { showToast('Ошибка сохранения', 'error'); }
 }
 
 // ==========================================
-// ПОИСК
+// ПОИСК (ИСПРАВЛЕН + ДЕФОЛТНЫЙ КОНТЕНТ)
 // ==========================================
 function switchSearchTab(tab, btn) {
   currentSearchTab = tab;
   document.querySelectorAll('.search-tab').forEach(t => t.classList.remove('active'));
   if (btn) btn.classList.add('active');
-  performSearch();
+  const query = document.getElementById('searchInput').value.trim();
+  if (query) performSearch();
+  else showDefaultSearch();
+}
+
+async function showDefaultSearch() {
+  const results = document.getElementById('searchResults');
+  results.innerHTML = '<div class="loading-posts">Загрузка...</div>';
+
+  if (currentSearchTab === 'users') {
+    // Показываем случайных пользователей
+    const allUsers = DEMO_MODE
+      ? Object.values(DemoStorage.users)
+          .filter(u => u.uid !== currentUser?.uid)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 6)
+      : [];
+
+    if (!allUsers.length) {
+      results.innerHTML = '<div class="search-placeholder">Начните вводить запрос</div>';
+      return;
+    }
+
+    results.innerHTML = `<div style="color:var(--text-muted);font-size:0.85rem;margin-bottom:0.75rem">
+      Пользователи</div>` +
+      allUsers.map(u => `
+        <div class="user-card" onclick="showProfile('${u.uid}')">
+          <img src="${u.avatar||genAvatar(u.name)}" alt="av" class="user-card-avatar">
+          <div class="user-card-info">
+            <div class="user-card-name">${esc(u.name||'')} ${u.clan||''}</div>
+            <div class="user-card-username">@${esc(u.username||'')}</div>
+            ${u.bio ? `<div class="user-card-bio">${esc(u.bio.substring(0,80))}</div>` : ''}
+          </div>
+          <button class="pixel-btn small-btn">Открыть</button>
+        </div>
+      `).join('');
+
+  } else if (currentSearchTab === 'posts') {
+    // Самые популярные посты
+    const allPosts = DEMO_MODE
+      ? Object.values(DemoStorage.posts)
+          .sort((a,b) => (b.likes?.length||0) - (a.likes?.length||0))
+          .slice(0, 10)
+      : [];
+
+    if (!allPosts.length) {
+      results.innerHTML = '<div class="search-placeholder">Постов пока нет</div>';
+      return;
+    }
+
+    results.innerHTML = `<div style="color:var(--text-muted);font-size:0.85rem;margin-bottom:0.75rem">
+      Популярные посты</div>`;
+    allPosts.forEach(p => results.appendChild(buildPostCard(p)));
+
+  } else if (currentSearchTab === 'hashtags') {
+    // Популярные хештеги
+    const allPosts = DEMO_MODE ? Object.values(DemoStorage.posts) : [];
+    const tagCount = {};
+    allPosts.forEach(p => {
+      (p.hashtags || []).forEach(tag => {
+        tagCount[tag] = (tagCount[tag] || 0) + 1;
+      });
+    });
+
+    const sortedTags = Object.entries(tagCount)
+      .sort((a,b) => b[1] - a[1])
+      .slice(0, 15);
+
+    if (!sortedTags.length) {
+      results.innerHTML = '<div class="search-placeholder">Хештегов пока нет</div>';
+      return;
+    }
+
+    results.innerHTML = `<div style="color:var(--text-muted);font-size:0.85rem;margin-bottom:0.75rem">
+      Популярные хештеги</div>` +
+      sortedTags.map(([tag, count]) => `
+        <div class="hashtag-card" onclick="searchByHashtag('${tag}')">
+          <span style="font-size:1.8rem;opacity:0.5">#</span>
+          <div>
+            <div class="hashtag-tag">#${esc(tag)}</div>
+            <div style="color:var(--text-muted);font-size:0.85rem">${count} постов</div>
+          </div>
+        </div>
+      `).join('');
+  }
 }
 
 async function performSearch() {
   const query   = document.getElementById('searchInput').value.trim().toLowerCase();
   const results = document.getElementById('searchResults');
 
-  if (!query) {
-    results.innerHTML = '<div class="search-placeholder">Начните вводить запрос</div>';
-    return;
-  }
+  if (!query) { showDefaultSearch(); return; }
 
   results.innerHTML = '<div class="loading-posts">Поиск...</div>';
 
@@ -1114,7 +1435,6 @@ async function performSearch() {
       case 'hashtags': await searchHashtags(query, results); break;
     }
   } catch(e) {
-    console.error(e);
     results.innerHTML = '<div class="error-msg">Ошибка поиска</div>';
   }
 }
@@ -1168,21 +1488,37 @@ async function searchPosts(query, container) {
 }
 
 async function searchHashtags(query, container) {
-  const tag  = query.replace('#','');
+  // ИСПРАВЛЕН БАГ: ищем по частичному совпадению тега
+  const tag  = query.replace('#','').toLowerCase();
   let posts  = [];
 
   if (DEMO_MODE) {
     posts = Object.values(DemoStorage.posts)
-      .filter(p => p.hashtags && p.hashtags.some(h => h.includes(tag)))
+      .filter(p => {
+        if (!p.hashtags) return false;
+        return p.hashtags.some(h => h.toLowerCase().includes(tag));
+      })
       .slice(0, 20);
+  } else {
+    try {
+      const snap = await getDB().collection('posts')
+        .where('hashtags', 'array-contains', tag).limit(20).get();
+      posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch(e) {}
   }
+
+  // Считаем все посты с этим тегом для счётчика
+  const allTagPosts = DEMO_MODE
+    ? Object.values(DemoStorage.posts).filter(p =>
+        p.hashtags && p.hashtags.some(h => h.toLowerCase().includes(tag)))
+    : posts;
 
   container.innerHTML = `
     <div class="hashtag-card" style="margin-bottom:1rem">
-      <span style="font-size:2rem;opacity:0.4">#</span>
+      <span style="font-size:1.8rem;opacity:0.4">#</span>
       <div>
         <div class="hashtag-tag">#${esc(tag)}</div>
-        <div style="color:var(--text-muted);font-size:0.85rem">${posts.length} постов</div>
+        <div style="color:var(--text-muted);font-size:0.85rem">${allTagPosts.length} постов</div>
       </div>
     </div>`;
 
@@ -1210,7 +1546,7 @@ async function showUserByUsername(username) {
 }
 
 // ==========================================
-// ЧАТЫ
+// ЧАТЫ (ИСПРАВЛЕН ПОИСК)
 // ==========================================
 async function loadChats() {
   if (!currentUser) return;
@@ -1218,7 +1554,6 @@ async function loadChats() {
 
   try {
     let chats = [];
-
     if (DEMO_MODE) {
       chats = Object.values(DemoStorage.chats)
         .filter(c => c.participants?.includes(currentUser.uid))
@@ -1244,7 +1579,6 @@ async function loadChats() {
     for (const chat of chats) {
       const otherId = chat.participants.find(id => id !== currentUser.uid);
       let other;
-
       if (DEMO_MODE) { other = DemoStorage.getUser(otherId); }
       else {
         try {
@@ -1252,7 +1586,6 @@ async function loadChats() {
           other = doc.exists ? doc.data() : null;
         } catch(e) {}
       }
-
       if (!other) continue;
 
       const av   = other.avatar || genAvatar(other.name);
@@ -1268,14 +1601,12 @@ async function loadChats() {
         <div class="chat-item-time">${chat.lastMessageAt ? timeAgo(chat.lastMessageAt) : ''}</div>`;
       list.appendChild(item);
     }
-
   } catch(e) { console.error(e); }
 }
 
 async function openChat(chatId, otherUserId) {
-  currentChatId       = chatId;
-  currentChatOtherId  = otherUserId;
-
+  currentChatId      = chatId;
+  currentChatOtherId = otherUserId;
   document.querySelectorAll('.chat-item').forEach(i => i.classList.remove('active'));
 
   let other;
@@ -1286,14 +1617,12 @@ async function openChat(chatId, otherUserId) {
       other = doc.exists ? doc.data() : null;
     } catch(e) {}
   }
-
   if (!other) return;
 
   const av  = other.avatar  || genAvatar(other.name);
   const myAv= currentUserData?.avatar || genAvatar(currentUserData?.name);
 
-  const win = document.getElementById('chatWindow');
-  win.innerHTML = `
+  document.getElementById('chatWindow').innerHTML = `
     <div class="chat-window-header">
       <img src="${av}" alt="av" class="mini-avatar" onclick="showProfile('${otherUserId}')">
       <div style="cursor:pointer" onclick="showProfile('${otherUserId}')">
@@ -1312,15 +1641,20 @@ async function openChat(chatId, otherUserId) {
     <div id="chatEmojiRow" class="chat-emoji-row hidden"></div>`;
 
   await loadMessages(chatId);
+
+  // Авто-обновление чата каждые 2 сек
+  if (chatInterval) clearInterval(chatInterval);
+  chatInterval = setInterval(() => loadMessages(chatId), 2000);
 }
 
 async function loadMessages(chatId) {
   const container = document.getElementById('chatMessages');
   if (!container) return;
 
+  const wasAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 50;
+
   try {
     let messages = [];
-
     if (DEMO_MODE) {
       messages = DemoStorage.getMessages(chatId);
     } else {
@@ -1329,8 +1663,11 @@ async function loadMessages(chatId) {
       messages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     }
 
-    container.innerHTML = '';
+    // Проверяем нужно ли обновлять
+    const currentCount = container.querySelectorAll('.message').length;
+    if (currentCount === messages.length && currentCount > 0) return;
 
+    container.innerHTML = '';
     if (!messages.length) {
       container.innerHTML = '<div class="empty-state" style="padding:2rem">Начните диалог!</div>';
       return;
@@ -1353,26 +1690,24 @@ async function loadMessages(chatId) {
       container.appendChild(el);
     });
 
-    container.scrollTop = container.scrollHeight;
+    // Скроллим вниз только если были внизу
+    if (wasAtBottom) container.scrollTop = container.scrollHeight;
+
   } catch(e) { console.error(e); }
 }
 
 async function sendMessage() {
   if (!currentUser || !currentUserData || !currentChatId) return;
-
   const inp  = document.getElementById('chatMsgInput');
   const text = inp.value.trim();
   if (!text) return;
 
   const msg = {
-    id:           'msg_' + Date.now(),
-    text,
-    senderId:     currentUser.uid,
-    senderName:   currentUserData.name,
+    id: 'msg_' + Date.now(), text,
+    senderId: currentUser.uid, senderName: currentUserData.name,
     senderAvatar: currentUserData.avatar || '',
-    createdAt:    new Date().toISOString()
+    createdAt: new Date().toISOString()
   };
-
   inp.value = '';
 
   if (DEMO_MODE) {
@@ -1382,9 +1717,18 @@ async function sendMessage() {
       chat.lastMessage   = text;
       chat.lastMessageAt = msg.createdAt;
       DemoStorage.setChat(currentChatId, chat);
+
+      // Уведомление собеседнику
+      const otherId = chat.participants.find(id => id !== currentUser.uid);
+      if (otherId) {
+        saveNotifForUser(otherId, {
+          icon: '💬',
+          text: `${currentUserData.name} написал вам: "${text.substring(0,40)}"`
+        });
+      }
     }
     await loadMessages(currentChatId);
-    loadChats();
+    loadChats(); // обновляем список чатов у текущего пользователя
     return;
   }
 
@@ -1392,8 +1736,7 @@ async function sendMessage() {
     const db = getDB();
     await db.collection('chats').doc(currentChatId).collection('messages').add(msg);
     await db.collection('chats').doc(currentChatId).update({
-      lastMessage:   text,
-      lastMessageAt: msg.createdAt
+      lastMessage: text, lastMessageAt: msg.createdAt
     });
     await loadMessages(currentChatId);
   } catch(e) { console.error(e); }
@@ -1420,21 +1763,74 @@ function showNewChatModal() {
   document.getElementById('newChatSearch').value = '';
   document.getElementById('newChatResults').innerHTML = '';
   showModal('newChatModal');
+  // Показываем всех пользователей сразу
+  showAllUsersForChat();
 }
 
+// ИСПРАВЛЕН БАГ: показываем всех пользователей при открытии
+async function showAllUsersForChat() {
+  const results = document.getElementById('newChatResults');
+  let users = [];
+
+  if (DEMO_MODE) {
+    users = Object.values(DemoStorage.users)
+      .filter(u => u.uid !== currentUser?.uid)
+      .slice(0, 15);
+  } else {
+    try {
+      const snap = await getDB().collection('users').limit(15).get();
+      users = snap.docs
+        .map(d => ({ uid: d.id, ...d.data() }))
+        .filter(u => u.uid !== currentUser?.uid);
+    } catch(e) {}
+  }
+
+  if (!users.length) {
+    results.innerHTML = '<div class="empty-state" style="padding:1rem">Пользователей пока нет</div>';
+    return;
+  }
+
+  results.innerHTML = users.map(u => `
+    <div class="user-card" onclick="startChat('${u.uid}')">
+      <img src="${u.avatar||genAvatar(u.name)}" alt="av" class="user-card-avatar">
+      <div class="user-card-info">
+        <div class="user-card-name">${esc(u.name||'')} ${u.clan||''}</div>
+        <div class="user-card-username">@${esc(u.username||'')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ИСПРАВЛЕН БАГ: поиск по всем полям
 async function searchUsersForChat() {
   const query   = document.getElementById('newChatSearch').value.trim().toLowerCase();
   const results = document.getElementById('newChatResults');
 
-  if (!query) { results.innerHTML = ''; return; }
+  if (!query) { showAllUsersForChat(); return; }
 
   let users = [];
   if (DEMO_MODE) {
     users = Object.values(DemoStorage.users).filter(u =>
-      u.uid !== currentUser.uid &&
-      ((u.name     && u.name.toLowerCase().includes(query)) ||
-       (u.username && u.username.toLowerCase().includes(query)))
-    ).slice(0,10);
+      u.uid !== currentUser?.uid && (
+        (u.name     && u.name.toLowerCase().includes(query)) ||
+        (u.username && u.username.toLowerCase().includes(query)) ||
+        (u.email    && u.email.toLowerCase().includes(query))
+      )
+    ).slice(0,15);
+  } else {
+    try {
+      const [byName, byUsername] = await Promise.all([
+        getDB().collection('users').orderBy('name')
+          .startAt(query).endAt(query+'\uf8ff').limit(10).get(),
+        getDB().collection('users').orderBy('username')
+          .startAt(query).endAt(query+'\uf8ff').limit(10).get()
+      ]);
+      const map = {};
+      [...byName.docs, ...byUsername.docs].forEach(d => {
+        if (d.id !== currentUser.uid) map[d.id] = { uid: d.id, ...d.data() };
+      });
+      users = Object.values(map);
+    } catch(e) { console.error(e); }
   }
 
   if (!users.length) {
@@ -1456,6 +1852,7 @@ async function searchUsersForChat() {
 async function startChat(otherUserId) {
   if (!currentUser) return;
   closeModal('newChatModal');
+  if (chatInterval) clearInterval(chatInterval);
 
   const chatId = [currentUser.uid, otherUserId].sort().join('__');
 
@@ -1463,10 +1860,9 @@ async function startChat(otherUserId) {
     if (!DemoStorage.getChat(chatId)) {
       DemoStorage.setChat(chatId, {
         id: chatId,
-        participants:  [currentUser.uid, otherUserId],
-        lastMessage:   '',
-        lastMessageAt: null,
-        createdAt:     new Date().toISOString()
+        participants: [currentUser.uid, otherUserId],
+        lastMessage: '', lastMessageAt: null,
+        createdAt: new Date().toISOString()
       });
     }
   } else {
@@ -1502,7 +1898,6 @@ function loadSettingsContent(tab) {
   const content = document.getElementById('settingsContent');
   if (!content || !currentUserData) return;
   const s = currentUserData.settings || {};
-
   switch(tab) {
     case 'account':       content.innerHTML = buildAccountSettings(s);    break;
     case 'appearance':    content.innerHTML = buildAppearanceSettings(s); break;
@@ -1517,42 +1912,30 @@ function buildAccountSettings(s) {
     <div class="settings-section">
       <div class="settings-section-title">АККАУНТ</div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Эмоджи-клан</div>
-          <div class="settings-row-desc">Выбран при регистрации. Изменить нельзя.</div>
-        </div>
+        <div><div class="settings-row-label">Эмоджи-клан</div>
+        <div class="settings-row-desc">Выбран при регистрации. Изменить нельзя.</div></div>
         <span style="font-size:2rem">${currentUserData.clan||'😎'}</span>
       </div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Имя</div>
-          <div class="settings-row-desc">Ваше отображаемое имя</div>
-        </div>
+        <div><div class="settings-row-label">Имя</div>
+        <div class="settings-row-desc">Ваше отображаемое имя</div></div>
         <input type="text" class="pixel-input" style="width:200px" id="s-name"
                value="${esc(currentUserData.name||'')}">
       </div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Username</div>
-          <div class="settings-row-desc">Уникальный идентификатор (латиница, цифры, _)</div>
-        </div>
+        <div><div class="settings-row-label">Username</div>
+        <div class="settings-row-desc">Уникальный идентификатор</div></div>
         <input type="text" class="pixel-input" style="width:200px" id="s-username"
                value="${esc(currentUserData.username||'')}" oninput="validateUsername(this)">
       </div>
       <div class="settings-row" style="flex-direction:column;align-items:flex-start">
-        <div>
-          <div class="settings-row-label">О себе</div>
-          <div class="settings-row-desc">Расскажи немного о себе</div>
-        </div>
+        <div><div class="settings-row-label">О себе</div></div>
         <textarea class="pixel-textarea" id="s-bio" rows="3"
           style="width:100%;margin-top:0.5rem"
           placeholder="Напиши что-нибудь о себе...">${esc(currentUserData.bio||'')}</textarea>
       </div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Email</div>
-          <div class="settings-row-desc">Адрес для входа</div>
-        </div>
+        <div><div class="settings-row-label">Email</div></div>
         <span style="color:var(--text-muted)">${esc(currentUserData.email||'')}</span>
       </div>
       <div style="display:flex;gap:0.75rem;margin-top:1.5rem;flex-wrap:wrap">
@@ -1570,78 +1953,52 @@ function buildAppearanceSettings(s) {
     { id:'purple', name:'Фиолет',  l:'#271e3f', r:'#0d0a1a' }
   ];
   const accents = [
-    { id:'white',  c:'#ffffff' }, { id:'red',    c:'#ff4444' },
-    { id:'green',  c:'#44ff88' }, { id:'yellow', c:'#ffdd44' },
-    { id:'orange', c:'#ff6b35' }, { id:'cyan',   c:'#44ddff' },
-    { id:'purple', c:'#aa44ff' }, { id:'lime',   c:'#88ff44' }
+    { id:'white',c:'#ffffff'},{id:'red',c:'#ff4444'},{id:'green',c:'#44ff88'},
+    { id:'yellow',c:'#ffdd44'},{id:'orange',c:'#ff6b35'},{id:'cyan',c:'#44ddff'},
+    { id:'purple',c:'#aa44ff'},{id:'lime',c:'#88ff44'}
   ];
-
   return `
     <div class="settings-section">
       <div class="settings-section-title">ОФОРМЛЕНИЕ</div>
-
       <div class="settings-row" style="flex-direction:column;align-items:flex-start">
-        <div>
-          <div class="settings-row-label">Тема оформления</div>
-          <div class="settings-row-desc">Выберите тему интерфейса</div>
-        </div>
+        <div><div class="settings-row-label">Тема оформления</div></div>
         <div class="theme-grid">
-          ${themes.map(t => `
-            <div class="theme-option" onclick="applyTheme('${t.id}',this)">
+          ${themes.map(t=>`
+            <div class="theme-option" onclick="applyTheme('${t.id}')">
               <div class="theme-preview${s.theme===t.id?' selected':''}" id="thprev-${t.id}">
                 <div class="theme-preview-l" style="background:${t.l}"></div>
                 <div class="theme-preview-r" style="background:${t.r}"></div>
               </div>
               <span class="theme-label">${t.name}</span>
-            </div>
-          `).join('')}
+            </div>`).join('')}
         </div>
       </div>
-
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Анимированный фон</div>
-          <div class="settings-row-desc">Переливающиеся пузыри</div>
-        </div>
+        <div><div class="settings-row-label">Анимированный фон</div>
+        <div class="settings-row-desc">Переливающиеся пузыри</div></div>
         <label class="toggle">
-          <input type="checkbox" ${s.animatedBg!==false?'checked':''}
-                 onchange="applyAnimatedBg(this.checked)">
+          <input type="checkbox" ${s.animatedBg!==false?'checked':''} onchange="applyAnimatedBg(this.checked)">
           <span class="toggle-slider"></span>
         </label>
       </div>
-
       <div class="settings-row" style="flex-direction:column;align-items:flex-start">
-        <div>
-          <div class="settings-row-label">Акцентный цвет</div>
-          <div class="settings-row-desc">Цвет кнопок и ссылок</div>
-        </div>
+        <div><div class="settings-row-label">Акцентный цвет</div></div>
         <div class="accent-colors">
-          ${accents.map(a => `
+          ${accents.map(a=>`
             <button class="accent-color-btn${s.accent===a.id?' selected':''}"
-              style="background:${a.c}"
-              onclick="applyAccent('${a.id}',this)" title="${a.id}"></button>
-          `).join('')}
+              style="background:${a.c}" onclick="applyAccent('${a.id}',this)"></button>`).join('')}
         </div>
       </div>
-
       <div class="settings-row" style="flex-direction:column;align-items:flex-start">
-        <div>
-          <div class="settings-row-label">Размер интерфейса</div>
-          <div class="settings-row-desc">Масштаб всех элементов</div>
-        </div>
+        <div><div class="settings-row-label">Размер интерфейса</div></div>
         <div class="scale-btns">
-          ${['s','m','l','xl'].map(sc => `
+          ${['s','m','l','xl'].map(sc=>`
             <button class="scale-btn${s.scale===sc?' selected':''}"
-                    onclick="applyScale('${sc}',this)">${sc.toUpperCase()}</button>
-          `).join('')}
+                    onclick="applyScale('${sc}',this)">${sc.toUpperCase()}</button>`).join('')}
         </div>
       </div>
-
       <div class="settings-row" style="flex-direction:column;align-items:flex-start">
-        <div>
-          <div class="settings-row-label">Аккаунт</div>
-          <div class="settings-row-desc">Управление профилем</div>
-        </div>
+        <div><div class="settings-row-label">Аккаунт</div></div>
         <div style="display:flex;gap:0.75rem;margin-top:0.75rem;flex-wrap:wrap">
           <button class="pixel-btn" onclick="showEditProfile()">Редактировать профиль</button>
           <button class="pixel-btn danger-btn" onclick="logoutUser()">Выйти</button>
@@ -1665,22 +2022,6 @@ function buildSecuritySettings() {
       <button class="pixel-btn primary-btn" onclick="changePassword()" style="margin-top:0.5rem">
         Изменить пароль
       </button>
-      <div style="margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border)">
-        <div class="settings-row">
-          <div>
-            <div class="settings-row-label">Двухфакторная аутентификация</div>
-            <div class="settings-row-desc">Дополнительная защита аккаунта</div>
-          </div>
-          <span style="color:var(--text-muted);font-size:0.85rem">Скоро</span>
-        </div>
-        <div class="settings-row">
-          <div>
-            <div class="settings-row-label">История входов</div>
-            <div class="settings-row-desc">Устройства, с которых был выполнен вход</div>
-          </div>
-          <span style="color:var(--text-muted);font-size:0.85rem">Скоро</span>
-        </div>
-      </div>
     </div>`;
 }
 
@@ -1690,39 +2031,25 @@ function buildPrivacySettings(s) {
     <div class="settings-section">
       <div class="settings-section-title">ПРИВАТНОСТЬ</div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Закрытый аккаунт</div>
-          <div class="settings-row-desc">Только подписчики видят ваши посты</div>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" id="pv-private" ${p.privateAccount?'checked':''}>
-          <span class="toggle-slider"></span>
-        </label>
+        <div><div class="settings-row-label">Закрытый аккаунт</div>
+        <div class="settings-row-desc">Только подписчики видят посты</div></div>
+        <label class="toggle"><input type="checkbox" id="pv-private" ${p.privateAccount?'checked':''}>
+        <span class="toggle-slider"></span></label>
       </div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Показывать email</div>
-          <div class="settings-row-desc">Email виден другим пользователям</div>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" id="pv-email" ${p.showEmail?'checked':''}>
-          <span class="toggle-slider"></span>
-        </label>
+        <div><div class="settings-row-label">Показывать email</div></div>
+        <label class="toggle"><input type="checkbox" id="pv-email" ${p.showEmail?'checked':''}>
+        <span class="toggle-slider"></span></label>
       </div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Кто может писать вам</div>
-          <div class="settings-row-desc">Личные сообщения</div>
-        </div>
+        <div><div class="settings-row-label">Кто может писать</div></div>
         <select class="pixel-select" id="pv-canmsg">
-          <option value="all"       ${p.canMessage==='all'?'selected':''}>Все</option>
+          <option value="all" ${p.canMessage==='all'?'selected':''}>Все</option>
           <option value="followers" ${p.canMessage==='followers'?'selected':''}>Подписчики</option>
-          <option value="none"      ${p.canMessage==='none'?'selected':''}>Никто</option>
+          <option value="none" ${p.canMessage==='none'?'selected':''}>Никто</option>
         </select>
       </div>
-      <button class="pixel-btn primary-btn" onclick="savePrivacy()" style="margin-top:1rem">
-        Сохранить
-      </button>
+      <button class="pixel-btn primary-btn" onclick="savePrivacy()" style="margin-top:1rem">Сохранить</button>
     </div>`;
 }
 
@@ -1732,48 +2059,26 @@ function buildNotifSettings(s) {
     <div class="settings-section">
       <div class="settings-section-title">УВЕДОМЛЕНИЯ</div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Лайки</div>
-          <div class="settings-row-desc">Уведомления о лайках</div>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" id="notif-likes" ${n.likes!==false?'checked':''}>
-          <span class="toggle-slider"></span>
-        </label>
+        <div><div class="settings-row-label">Лайки</div></div>
+        <label class="toggle"><input type="checkbox" id="notif-likes" ${n.likes!==false?'checked':''}>
+        <span class="toggle-slider"></span></label>
       </div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Комментарии</div>
-          <div class="settings-row-desc">Уведомления о комментариях</div>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" id="notif-comments" ${n.comments!==false?'checked':''}>
-          <span class="toggle-slider"></span>
-        </label>
+        <div><div class="settings-row-label">Комментарии</div></div>
+        <label class="toggle"><input type="checkbox" id="notif-comments" ${n.comments!==false?'checked':''}>
+        <span class="toggle-slider"></span></label>
       </div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Сообщения</div>
-          <div class="settings-row-desc">Уведомления о новых сообщениях</div>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" id="notif-messages" ${n.messages!==false?'checked':''}>
-          <span class="toggle-slider"></span>
-        </label>
+        <div><div class="settings-row-label">Сообщения</div></div>
+        <label class="toggle"><input type="checkbox" id="notif-messages" ${n.messages!==false?'checked':''}>
+        <span class="toggle-slider"></span></label>
       </div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Подписки</div>
-          <div class="settings-row-desc">Кто-то подписался на вас</div>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" id="notif-follows" ${n.follows!==false?'checked':''}>
-          <span class="toggle-slider"></span>
-        </label>
+        <div><div class="settings-row-label">Подписки</div></div>
+        <label class="toggle"><input type="checkbox" id="notif-follows" ${n.follows!==false?'checked':''}>
+        <span class="toggle-slider"></span></label>
       </div>
-      <button class="pixel-btn primary-btn" onclick="saveNotifications()" style="margin-top:1rem">
-        Сохранить
-      </button>
+      <button class="pixel-btn primary-btn" onclick="saveNotifications()" style="margin-top:1rem">Сохранить</button>
     </div>`;
 }
 
@@ -1822,12 +2127,8 @@ async function saveAccountSettings() {
   const name     = document.getElementById('s-name')?.value?.trim();
   const username = document.getElementById('s-username')?.value?.trim()?.toLowerCase();
   const bio      = document.getElementById('s-bio')?.value?.trim();
-
   if (!name || !username) { showToast('Заполните обязательные поля', 'error'); return; }
-  if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-    showToast('Username: только латиница, цифры и _', 'error'); return;
-  }
-
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) { showToast('Username: только латиница, цифры и _', 'error'); return; }
   Object.assign(currentUserData, { name, username, bio });
   updateSidebarUser();
   await persistSettings();
@@ -1863,13 +2164,11 @@ async function changePassword() {
   if (!np || !np2)   { showToast('Заполните оба поля', 'error'); return; }
   if (np !== np2)    { showToast('Пароли не совпадают', 'error'); return; }
   if (np.length < 6) { showToast('Пароль минимум 6 символов', 'error'); return; }
-
   if (DEMO_MODE) {
     const u = DemoStorage.getUser(currentUser.uid);
     if (u) { u.password = np; DemoStorage.setUser(currentUser.uid, u); }
     showToast('Пароль изменён', 'success'); return;
   }
-
   try {
     await getAuth().currentUser.updatePassword(np);
     showToast('Пароль изменён', 'success');
@@ -1881,9 +2180,9 @@ async function persistSettings() {
   try {
     await getDB().collection('users').doc(currentUser.uid).update({
       settings: currentUserData.settings,
-      name:     currentUserData.name,
+      name: currentUserData.name,
       username: currentUserData.username,
-      bio:      currentUserData.bio
+      bio: currentUserData.bio
     });
   } catch(e) { console.error(e); }
 }
@@ -1901,79 +2200,59 @@ function showAdminTab(tab, btn) {
 async function loadAdminContent(tab) {
   const content = document.getElementById('adminContent');
   if (!content) return;
-
   if (!currentUserData?.isAdmin) {
-    content.innerHTML = '<div class="error-msg">Доступ запрещён. Требуются права администратора.</div>';
+    content.innerHTML = '<div class="error-msg">Доступ запрещён</div>';
     return;
   }
+  content.innerHTML = '<div class="loading-posts">Загрузка...</div>';
 
-  content.innerHTML = '<div class="loading-posts">Загрузка данных...</div>';
+  const allUsers = DEMO_MODE ? Object.values(DemoStorage.users) : [];
+  const allPosts = DEMO_MODE ? Object.values(DemoStorage.posts) : [];
 
-  const allUsers = [];
-  const allPosts = [];
-
-  if (DEMO_MODE) {
-    allUsers.push(...Object.values(DemoStorage.users));
-    allPosts.push(...Object.values(DemoStorage.posts));
-  } else {
+  if (!DEMO_MODE) {
     try {
-      const [usSnap, poSnap] = await Promise.all([
+      const [us, po] = await Promise.all([
         getDB().collection('users').limit(100).get(),
         getDB().collection('posts').limit(100).get()
       ]);
-      allUsers.push(...usSnap.docs.map(d=>({uid:d.id,...d.data()})));
-      allPosts.push(...poSnap.docs.map(d=>({id:d.id,...d.data()})));
-    } catch(e) { console.error(e); }
+      allUsers.push(...us.docs.map(d=>({uid:d.id,...d.data()})));
+      allPosts.push(...po.docs.map(d=>({id:d.id,...d.data()})));
+    } catch(e) {}
   }
 
   switch(tab) {
-    case 'dashboard':   content.innerHTML = buildAdminDashboard(allUsers, allPosts); break;
-    case 'users':       content.innerHTML = buildAdminUsers(allUsers);               break;
-    case 'posts':       content.innerHTML = buildAdminPosts(allPosts);               break;
-    case 'reports':     content.innerHTML = buildAdminReports();                     break;
-    case 'broadcast':   content.innerHTML = buildAdminBroadcast();                   break;
-    case 'siteSettings':content.innerHTML = buildAdminSiteSettings();                break;
+    case 'dashboard':    content.innerHTML = buildAdminDashboard(allUsers, allPosts); break;
+    case 'users':        content.innerHTML = buildAdminUsers(allUsers);               break;
+    case 'posts':        content.innerHTML = buildAdminPosts(allPosts);               break;
+    case 'reports':      content.innerHTML = '<div class="empty-state"><span class="empty-state-icon">🚨</span><p>Жалоб нет</p></div>'; break;
+    case 'broadcast':    content.innerHTML = buildAdminBroadcast();                   break;
+    case 'siteSettings': content.innerHTML = buildAdminSiteSettings();               break;
   }
 }
 
 function buildAdminDashboard(users, posts) {
-  const banned     = users.filter(u => u.isBanned).length;
-  const admins     = users.filter(u => u.isAdmin).length;
-  const totalLikes = posts.reduce((a,p) => a+(p.likes?.length||0), 0);
-  const chatsCount = DEMO_MODE ? Object.keys(DemoStorage.chats).length : 0;
-
+  const banned = users.filter(u=>u.isBanned).length;
+  const admins = users.filter(u=>u.isAdmin).length;
+  const totalLikes = posts.reduce((a,p)=>a+(p.likes?.length||0),0);
   return `
     <div class="stats-grid">
-      <div class="stat-card"><div class="stat-card-icon">👥</div>
-        <span class="stat-card-num">${users.length}</span>
-        <span class="stat-card-label">Пользователей</span></div>
-      <div class="stat-card"><div class="stat-card-icon">📝</div>
-        <span class="stat-card-num">${posts.length}</span>
-        <span class="stat-card-label">Постов</span></div>
-      <div class="stat-card"><div class="stat-card-icon">💬</div>
-        <span class="stat-card-num">${chatsCount}</span>
-        <span class="stat-card-label">Чатов</span></div>
-      <div class="stat-card"><div class="stat-card-icon">❤️</div>
-        <span class="stat-card-num">${totalLikes}</span>
-        <span class="stat-card-label">Лайков</span></div>
-      <div class="stat-card"><div class="stat-card-icon">🚫</div>
-        <span class="stat-card-num">${banned}</span>
-        <span class="stat-card-label">Забанено</span></div>
-      <div class="stat-card"><div class="stat-card-icon">🛡️</div>
-        <span class="stat-card-num">${admins}</span>
-        <span class="stat-card-label">Админов</span></div>
+      <div class="stat-card"><div class="stat-card-icon">👥</div><span class="stat-card-num">${users.length}</span><span class="stat-card-label">Пользователей</span></div>
+      <div class="stat-card"><div class="stat-card-icon">📝</div><span class="stat-card-num">${posts.length}</span><span class="stat-card-label">Постов</span></div>
+      <div class="stat-card"><div class="stat-card-icon">💬</div><span class="stat-card-num">${Object.keys(DemoStorage.chats||{}).length}</span><span class="stat-card-label">Чатов</span></div>
+      <div class="stat-card"><div class="stat-card-icon">❤️</div><span class="stat-card-num">${totalLikes}</span><span class="stat-card-label">Лайков</span></div>
+      <div class="stat-card"><div class="stat-card-icon">🚫</div><span class="stat-card-num">${banned}</span><span class="stat-card-label">Забанено</span></div>
+      <div class="stat-card"><div class="stat-card-icon">🛡️</div><span class="stat-card-num">${admins}</span><span class="stat-card-label">Админов</span></div>
     </div>
     <h3 class="pixel-title" style="margin-top:1.5rem">Последние пользователи</h3>
     <table class="admin-table">
       <thead><tr><th>Аватар</th><th>Имя</th><th>Username</th><th>Роль</th><th>Дата</th></tr></thead>
       <tbody>
-        ${users.slice(-6).reverse().map(u => `
+        ${users.slice(-6).reverse().map(u=>`
           <tr>
             <td><img src="${u.avatar||genAvatar(u.name)}" class="admin-avatar" alt="av"></td>
             <td>${esc(u.name||'')}</td>
             <td>@${esc(u.username||'')}</td>
-            <td><span class="role-badge ${u.isAdmin?'role-admin':u.isModerator?'role-moderator':u.isBanned?'role-banned':'role-user'}">
-              ${u.isAdmin?'Admin':u.isModerator?'Mod':u.isBanned?'Banned':'User'}</span></td>
+            <td><span class="role-badge ${u.isAdmin?'role-admin':u.isModerator?'role-moderator':u.isBanned?'role-banned':'role-user'}">${u.isAdmin?'Admin':u.isModerator?'Mod':u.isBanned?'Banned':'User'}</span></td>
             <td>${new Date(u.createdAt||Date.now()).toLocaleDateString('ru')}</td>
           </tr>`).join('')}
       </tbody>
@@ -1988,73 +2267,55 @@ function buildAdminUsers(users) {
     </div>
     <div style="overflow-x:auto">
     <table class="admin-table" id="adminUsersTable">
-      <thead>
-        <tr><th>Аватар</th><th>Имя</th><th>Email</th><th>Роль</th><th>Постов</th><th>Дата</th><th>Действия</th></tr>
-      </thead>
+      <thead><tr><th>Аватар</th><th>Имя</th><th>Email</th><th>Роль</th><th>Постов</th><th>Действия</th></tr></thead>
       <tbody>
-        ${users.map(u => `
-          <tr id="urow-${u.uid||u.id}">
+        ${users.map(u=>`
+          <tr id="urow-${u.uid}">
             <td><img src="${u.avatar||genAvatar(u.name)}" class="admin-avatar" alt="av"></td>
             <td>${esc(u.name||'')}</td>
             <td style="font-size:0.8rem">${esc(u.email||'')}</td>
-            <td><span class="role-badge ${u.isAdmin?'role-admin':u.isModerator?'role-moderator':u.isBanned?'role-banned':'role-user'}">
-              ${u.isAdmin?'Admin':u.isModerator?'Mod':u.isBanned?'Banned':'User'}</span></td>
+            <td><span class="role-badge ${u.isAdmin?'role-admin':u.isModerator?'role-moderator':u.isBanned?'role-banned':'role-user'}">${u.isAdmin?'Admin':u.isModerator?'Mod':u.isBanned?'Banned':'User'}</span></td>
             <td>${u.postsCount||0}</td>
-            <td style="font-size:0.8rem">${new Date(u.createdAt||Date.now()).toLocaleDateString('ru')}</td>
             <td style="display:flex;gap:0.25rem;flex-wrap:wrap">
-              <button class="pixel-btn small-btn" onclick="adminViewUser('${u.uid||u.id}')">Профиль</button>
-              ${!u.isAdmin?`<button class="pixel-btn small-btn" onclick="adminToggleBan('${u.uid||u.id}',${!u.isBanned})">${u.isBanned?'Разбанить':'Бан'}</button>`:''}
-              <button class="pixel-btn small-btn" onclick="adminSetRole('${u.uid||u.id}')">Роль</button>
-              <button class="pixel-btn small-btn danger-btn" onclick="adminDeleteUser('${u.uid||u.id}')">Удалить</button>
+              <button class="pixel-btn small-btn" onclick="adminViewUser('${u.uid}')">Профиль</button>
+              ${!u.isAdmin?`<button class="pixel-btn small-btn" onclick="adminToggleBan('${u.uid}',${!u.isBanned})">${u.isBanned?'Разбанить':'Бан'}</button>`:''}
+              <button class="pixel-btn small-btn" onclick="adminSetRole('${u.uid}')">Роль</button>
+              <button class="pixel-btn small-btn danger-btn" onclick="adminDeleteUser('${u.uid}')">Удалить</button>
             </td>
           </tr>`).join('')}
       </tbody>
-    </table>
-    </div>`;
+    </table></div>`;
 }
 
 function buildAdminPosts(posts) {
   return `
     <div style="overflow-x:auto">
     <table class="admin-table">
-      <thead>
-        <tr><th>Автор</th><th>Текст</th><th>Лайки</th><th>Коменты</th><th>Дата</th><th>Действия</th></tr>
-      </thead>
+      <thead><tr><th>Автор</th><th>Текст</th><th>Лайки</th><th>Дата</th><th>Действия</th></tr></thead>
       <tbody>
-        ${posts.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).map(p => `
+        ${posts.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).map(p=>`
           <tr>
             <td>${esc(p.authorName||'')}</td>
-            <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-              ${esc((p.text||'').substring(0,60))}</td>
+            <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((p.text||'').substring(0,60))}</td>
             <td>${(p.likes||[]).length}</td>
-            <td>${p.commentsCount||0}</td>
             <td style="font-size:0.8rem">${new Date(p.createdAt||Date.now()).toLocaleDateString('ru')}</td>
-            <td>
-              <button class="pixel-btn small-btn danger-btn"
-                      onclick="adminDeletePost('${p.id}')">Удалить</button>
-            </td>
+            <td><button class="pixel-btn small-btn danger-btn" onclick="adminDeletePost('${p.id}')">Удалить</button></td>
           </tr>`).join('')}
       </tbody>
-    </table>
-    </div>`;
-}
-
-function buildAdminReports() {
-  return `<div class="empty-state"><span class="empty-state-icon">🚨</span><p>Жалоб пока нет</p></div>`;
+    </table></div>`;
 }
 
 function buildAdminBroadcast() {
   return `
     <div class="settings-section">
-      <div class="settings-section-title">РАССЫЛКА ВСЕМ ПОЛЬЗОВАТЕЛЯМ</div>
+      <div class="settings-section-title">РАССЫЛКА</div>
       <div class="input-group">
         <label class="pixel-label">ЗАГОЛОВОК</label>
         <input type="text" class="pixel-input" id="broadcastTitle" placeholder="Важное объявление">
       </div>
       <div class="input-group">
         <label class="pixel-label">СООБЩЕНИЕ</label>
-        <textarea class="pixel-textarea" id="broadcastMsg" rows="5"
-                  placeholder="Текст рассылки..."></textarea>
+        <textarea class="pixel-textarea" id="broadcastMsg" rows="5" placeholder="Текст..."></textarea>
       </div>
       <button class="pixel-btn primary-btn" onclick="sendBroadcast()">Отправить всем</button>
     </div>`;
@@ -2065,36 +2326,24 @@ function buildAdminSiteSettings() {
     <div class="settings-section">
       <div class="settings-section-title">НАСТРОЙКИ САЙТА</div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Режим обслуживания</div>
-          <div class="settings-row-desc">Сайт недоступен для пользователей</div>
-        </div>
+        <div><div class="settings-row-label">Режим обслуживания</div></div>
         <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
       </div>
       <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Разрешить регистрацию</div>
-          <div class="settings-row-desc">Новые пользователи могут регистрироваться</div>
-        </div>
+        <div><div class="settings-row-label">Разрешить регистрацию</div></div>
         <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
-      </div>
-      <div class="settings-row">
-        <div><div class="settings-row-label">Макс. размер фото</div></div>
-        <select class="pixel-select">
-          <option>5 MB</option><option>10 MB</option><option>2 MB</option>
-        </select>
       </div>
     </div>
     <div class="settings-section">
       <div class="settings-section-title">НАЗНАЧЕНИЕ РОЛИ ПО UID</div>
       <div class="input-group">
-        <label class="pixel-label">UID ПОЛЬЗОВАТЕЛЯ</label>
+        <label class="pixel-label">UID</label>
         <input type="text" class="pixel-input" id="roleUid" placeholder="user_12345...">
       </div>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem">
         <button class="pixel-btn" onclick="grantRoleByUid('admin')">Сделать Admin</button>
         <button class="pixel-btn" onclick="grantRoleByUid('moderator')">Сделать Mod</button>
-        <button class="pixel-btn" onclick="grantRoleByUid('user')">Сбросить роль</button>
+        <button class="pixel-btn" onclick="grantRoleByUid('user')">Сбросить</button>
         <button class="pixel-btn danger-btn" onclick="grantRoleByUid('ban')">Забанить</button>
         <button class="pixel-btn success-btn" onclick="grantRoleByUid('unban')">Разбанить</button>
       </div>
@@ -2109,75 +2358,57 @@ function filterAdminTable() {
 }
 
 async function adminToggleBan(uid, ban) {
-  if (!confirm(ban ? 'Забанить пользователя?' : 'Разбанить пользователя?')) return;
-
+  if (!confirm(ban ? 'Забанить?' : 'Разбанить?')) return;
   if (DEMO_MODE) {
     const u = DemoStorage.getUser(uid);
     if (u) { u.isBanned = ban; DemoStorage.setUser(uid, u); }
   } else {
-    try { await getDB().collection('users').doc(uid).update({ isBanned: ban }); }
-    catch(e) { console.error(e); }
+    try { await getDB().collection('users').doc(uid).update({ isBanned: ban }); } catch(e) {}
   }
-
   showToast(ban ? 'Пользователь забанен' : 'Пользователь разбанен', 'info');
   loadAdminContent('users');
 }
 
 async function adminDeleteUser(uid) {
-  if (!confirm('Удалить этого пользователя? Действие необратимо!')) return;
-
+  if (!confirm('Удалить пользователя? Необратимо!')) return;
   if (DEMO_MODE) { DemoStorage.deleteUser(uid); }
-  else {
-    try { await getDB().collection('users').doc(uid).delete(); }
-    catch(e) { console.error(e); }
-  }
-
+  else { try { await getDB().collection('users').doc(uid).delete(); } catch(e) {} }
   showToast('Пользователь удалён', 'success');
   loadAdminContent('users');
 }
 
 async function adminDeletePost(postId) {
-  if (!confirm('Удалить этот пост?')) return;
-
+  if (!confirm('Удалить пост?')) return;
   if (DEMO_MODE) { DemoStorage.deletePost(postId); }
-  else {
-    try { await getDB().collection('posts').doc(postId).delete(); }
-    catch(e) { console.error(e); }
-  }
-
+  else { try { await getDB().collection('posts').doc(postId).delete(); } catch(e) {} }
   showToast('Пост удалён', 'success');
   loadAdminContent('posts');
 }
 
 function adminViewUser(uid) { showProfile(uid); }
-
 function adminSetRole(uid) {
-  const role = prompt('Введите роль: admin / moderator / user / ban / unban');
+  const role = prompt('Роль: admin / moderator / user / ban / unban');
   if (role) grantRole(uid, role.trim().toLowerCase());
 }
 
 async function grantRole(uid, role) {
   const updates = {
-    isAdmin:     role === 'admin',
-    isModerator: role === 'moderator',
-    isBanned:    role === 'ban'
+    isAdmin: role==='admin', isModerator: role==='moderator', isBanned: role==='ban'
   };
-  if (role === 'user')  { updates.isAdmin = false; updates.isModerator = false; updates.isBanned = false; }
-  if (role === 'unban') { updates.isBanned = false; }
+  if (role==='user')  { updates.isAdmin=false; updates.isModerator=false; updates.isBanned=false; }
+  if (role==='unban') { updates.isBanned=false; }
 
   if (DEMO_MODE) {
     const u = DemoStorage.getUser(uid);
     if (u) { Object.assign(u, updates); DemoStorage.setUser(uid, u); showToast('Роль обновлена', 'success'); }
-    else showToast('Пользователь не найден', 'error');
-    loadAdminContent(currentAdminTab);
-    return;
+    else showToast('Не найден', 'error');
+    loadAdminContent(currentAdminTab); return;
   }
-
   try {
     await getDB().collection('users').doc(uid).update(updates);
     showToast('Роль обновлена', 'success');
     loadAdminContent(currentAdminTab);
-  } catch(e) { showToast('Ошибка: ' + e.message, 'error'); }
+  } catch(e) { showToast('Ошибка: '+e.message, 'error'); }
 }
 
 async function grantRoleByUid(role) {
@@ -2197,72 +2428,58 @@ function sendBroadcast() {
 // KEEP ALIVE
 // ==========================================
 function startKeepAlive() {
-  const INTERVAL = 10 * 60 * 1000;
-
   const ping = () => {
-    const ts = new Date().toISOString();
-    console.log(`Keep-alive ping: ${ts}`);
-
     fetch(window.location.origin + '/?_ka=' + Date.now(), {
-      method: 'GET', cache: 'no-store'
-    }).then(() => {
-      document.getElementById('keepAliveStatus').textContent = ts;
-    }).catch(() => {});
-
+      method:'GET', cache:'no-store'
+    }).catch(()=>{});
     if (!DEMO_MODE) {
       const db = getDB();
-      if (db) {
-        db.collection('_keepalive').doc('ping')
-          .set({ ts, app: 'rupix' }).catch(() => {});
-      }
+      if (db) db.collection('_keepalive').doc('ping')
+        .set({ ts: new Date().toISOString() }).catch(()=>{});
     }
   };
-
-  setTimeout(() => { ping(); setInterval(ping, INTERVAL); }, 60 * 1000);
+  setTimeout(() => { ping(); setInterval(ping, 10*60*1000); }, 60000);
 }
 
 // ==========================================
 // УТИЛИТЫ
 // ==========================================
 function showModal(id) {
-  document.getElementById(id).classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
+  const el = document.getElementById(id);
+  if (el) { el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.add('hidden');
-  document.body.style.overflow = '';
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('hidden'); document.body.style.overflow = ''; }
 }
 
-function showToast(msg, type = 'info') {
+function showToast(msg, type='info') {
   const container = document.getElementById('toastContainer');
-  const toast     = document.createElement('div');
+  const toast = document.createElement('div');
   toast.className = `toast ${type}`;
   toast.textContent = msg;
   container.appendChild(toast);
   setTimeout(() => {
-    toast.style.opacity   = '0';
-    toast.style.transform = 'translateX(80px)';
-    toast.style.transition= 'all 0.3s';
+    toast.style.cssText += 'opacity:0;transform:translateX(80px);transition:all 0.3s';
     setTimeout(() => toast.remove(), 350);
   }, 3000);
 }
 
 function showError(el, msg) {
   if (!el) return;
-  el.textContent = msg;
-  el.classList.remove('hidden');
+  el.textContent = msg; el.classList.remove('hidden');
   setTimeout(() => el.classList.add('hidden'), 5000);
 }
 
 function timeAgo(dateStr) {
   if (!dateStr) return '';
-  const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+  const diff = Math.floor((Date.now()-new Date(dateStr))/1000);
   if (diff < 60)     return 'только что';
   if (diff < 3600)   return `${Math.floor(diff/60)} мин. назад`;
   if (diff < 86400)  return `${Math.floor(diff/3600)} ч. назад`;
   if (diff < 604800) return `${Math.floor(diff/86400)} д. назад`;
-  return new Date(dateStr).toLocaleDateString('ru', { day:'numeric', month:'short' });
+  return new Date(dateStr).toLocaleDateString('ru',{day:'numeric',month:'short'});
 }
 
 function esc(text) {
@@ -2275,16 +2492,16 @@ function esc(text) {
 
 function getFirebaseError(code) {
   const map = {
-    'auth/user-not-found':        'Пользователь не найден',
-    'auth/wrong-password':        'Неверный пароль',
-    'auth/email-already-in-use':  'Email уже используется',
-    'auth/weak-password':         'Слабый пароль (минимум 6 символов)',
-    'auth/invalid-email':         'Неверный формат email',
+    'auth/user-not-found':'Пользователь не найден',
+    'auth/wrong-password':'Неверный пароль',
+    'auth/email-already-in-use':'Email уже используется',
+    'auth/weak-password':'Слабый пароль',
+    'auth/invalid-email':'Неверный email',
     'auth/network-request-failed':'Ошибка сети',
-    'auth/too-many-requests':     'Слишком много попыток. Подождите.',
-    'auth/invalid-credential':    'Неверные данные для входа'
+    'auth/too-many-requests':'Слишком много попыток',
+    'auth/invalid-credential':'Неверные данные'
   };
-  return map[code] || 'Произошла ошибка (' + code + ')';
+  return map[code] || 'Ошибка: ' + code;
 }
 
 document.addEventListener('keydown', e => {
@@ -2295,3 +2512,6 @@ document.addEventListener('keydown', e => {
     });
   }
 });
+
+// Показываем дефолтный поиск при открытии страницы поиска
+const origShowPage = showPage;
